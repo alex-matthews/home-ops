@@ -22,6 +22,7 @@ spec:
             limits:
               memory: 2Gi
       envoyService:
+        allocateLoadBalancerNodePorts: false
         externalTrafficPolicy: Cluster
   shutdown:
     drainTimeout: 180s
