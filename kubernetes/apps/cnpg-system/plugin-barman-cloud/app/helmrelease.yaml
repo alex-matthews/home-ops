@@ -10,6 +10,15 @@ spec:
     name: plugin-barman-cloud
   interval: 1h
   values:
+    replicaCount: 2
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/instance: plugin-barman-cloud
+                app.kubernetes.io/name: plugin-barman-cloud
+            topologyKey: kubernetes.io/hostname
     resources:
       requests:
         cpu: 10m
