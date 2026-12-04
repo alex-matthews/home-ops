@@ -7,7 +7,8 @@ set shell := ['bash', '-euo', 'pipefail', '-c']
 [confirm('Apply Talos config to ' + node + ' [y|N] ?')]
 [doc('Apply Talos config to a node')]
 apply-node node *args:
-    just talos render-config "{{ node }}" | talosctl -n "{{ node }}" apply-config -f /dev/stdin {{ args }}
+    config="$(just talos render-config "{{ node }}")"
+    printf '%s\n' "$config" | talosctl -n "{{ node }}" apply-config -f /dev/stdin {{ args }}
 
 [doc('Show the administrative Talos client certificate expiry')]
 cert-check:
@@ -134,7 +135,8 @@ upgrade-k8s version:
 [confirm('Upgrade node ' + node + ' [y|N] ?')]
 [doc('Upgrade Talos version on a node')]
 upgrade-node node *args:
-    talosctl -n "{{ node }}" upgrade -i "$(just talos machine-image "{{ node }}")" --timeout=10m {{ args }}
+    image="$(just talos render-config "{{ node }}" | yq -r -e 'select(.kind == "UnattendedInstallConfig") | .installer.image')"
+    talosctl -n "{{ node }}" upgrade -i "$image" --timeout=10m {{ args }}
 
 [private]
 cert-days-left file:
@@ -151,10 +153,6 @@ cert-reminder days="30":
     fi
 
 [private]
-machine-image node="":
-    just template "{{ source_directory() }}/cluster.yaml.j2" -D "schematic=$(just talos schematic-id "{{ node }}")" | yq -r -e 'select(.kind == "UnattendedInstallConfig") | .installer.image'
-
-[private]
 schematic-file node="":
     file="{{ source_directory() }}/schematic.yaml.j2"
     if [[ -n "{{ node }}" ]]; then
@@ -167,7 +165,7 @@ schematic-file node="":
 [private]
 schematic-id node="":
     schematic="$(just template "$(just talos schematic-file "{{ node }}")")"
-    printf '%s\n' "$schematic" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -er '.id'
+    printf '%s\n' "$schematic" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -er '.id | select(test("^[0-9a-f]{64}$"))'
 
 [private]
 talos-endpoint:
