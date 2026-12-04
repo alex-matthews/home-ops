@@ -6,6 +6,9 @@ metadata:
   name: garage
 spec:
   jobName: garage
+  # Garage builds /metrics on request, taking about seven seconds.
+  scrapeInterval: 2m
+  scrapeTimeout: 30s
   staticConfigs:
     - targets:
         - garage.internal:3903
