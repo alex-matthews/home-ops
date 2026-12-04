@@ -7,7 +7,9 @@ set shell := ['bash', '-euo', 'pipefail', '-c']
 [confirm('Apply Talos config to ' + node + ' [y|N] ?')]
 [doc('Apply Talos config to a node')]
 apply-node node *args:
-    just talos render-config "{{ node }}" | talosctl -n "{{ node }}" apply-config -f /dev/stdin {{ args }}
+    config="$(just talos render-config "{{ node }}")"
+    printf '%s\n' "$config" |
+        talosctl -n "{{ node }}" apply-config -f /dev/stdin {{ args }}
 
 [doc('Show the administrative Talos client certificate expiry')]
 cert-check:
@@ -53,7 +55,7 @@ cert-renew role="admin":
 
 [doc('Download Talos machine image')]
 download-image version node="":
-    export SCHEMATIC="$(just talos schematic-id "{{ node }}")"
+    SCHEMATIC="$(just talos schematic-id "{{ node }}")"
     curl -fL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors --progress-bar \
         -o "{{ source_directory() }}/talos-{{ version }}-${SCHEMATIC:0:8}.iso" \
         "https://factory.talos.dev/image/${SCHEMATIC}/{{ version }}/metal-amd64.iso"
@@ -67,16 +69,25 @@ reboot-node node:
     talosctl -n "{{ node }}" reboot
     kubectl uncordon "{{ node }}"
 
-[doc('Render Talos config for a node')]
+[doc('Render Talos config for a node and validate it strictly for metal')]
 render-config node:
+    dir="{{ source_directory() }}"
     schematic="$(just talos schematic-id "{{ node }}")"
     role="controlplane"
-    if [[ -f "{{ source_directory() }}/nodes/workers/{{ node }}.yaml.j2" ]]; then
+    if [[ -f "$dir/nodes/workers/{{ node }}.yaml.j2" ]]; then
         role="workers"
     fi
-    talosctl machineconfig patch <(just template "{{ source_directory() }}/cluster.yaml.j2" -D "schematic=${schematic}") \
-        -p @<(just template "{{ source_directory() }}/${role}.yaml.j2") \
-        -p @<(just template "{{ source_directory() }}/nodes/${role}/{{ node }}.yaml.j2")
+    # Render each layer before patching: a failure inside <(...) goes unseen
+    # and would leave talosctl patching empty input.
+    cluster="$(just template "$dir/cluster.yaml.j2" -D "schematic=$schematic")"
+    role_patch="$(just template "$dir/${role}.yaml.j2")"
+    node_patch="$(just template "$dir/nodes/${role}/{{ node }}.yaml.j2")"
+    config="$(talosctl machineconfig patch <(printf '%s\n' "$cluster") \
+        -p @<(printf '%s\n' "$role_patch") \
+        -p @<(printf '%s\n' "$node_patch"))"
+    printf '%s\n' "$config" |
+        talosctl validate --mode metal --strict --config /dev/stdin >&2
+    printf '%s\n' "$config"
 
 [confirm('Reset all nodes (--force for full wipe) [y|N] ?')]
 [doc('Reset all nodes (--force for full wipe); refuses while any node still maps an RBD volume')]
@@ -123,12 +134,14 @@ shutdown-node node *args:
 [confirm('Upgrade Kubernetes to ' + version + ' [y|N] ?')]
 [doc('Upgrade Kubernetes version on the cluster')]
 upgrade-k8s version:
-    talosctl -n "$(just talos talos-endpoint)" upgrade-k8s --to {{ version }}
+    endpoint="$(just talos talos-endpoint)"
+    talosctl -n "$endpoint" upgrade-k8s --to {{ version }}
 
 [confirm('Upgrade node ' + node + ' [y|N] ?')]
 [doc('Upgrade Talos version on a node')]
 upgrade-node node *args:
-    talosctl -n "{{ node }}" upgrade -i "$(just talos machine-image "{{ node }}")" --timeout=10m {{ args }}
+    image="$(just talos machine-image "{{ node }}")"
+    talosctl -n "{{ node }}" upgrade -i "$image" --timeout=10m {{ args }}
 
 [private]
 cert-days-left file:
@@ -145,8 +158,9 @@ cert-reminder days="30":
     fi
 
 [private]
-machine-image node="":
-    just template "{{ source_directory() }}/cluster.yaml.j2" -D "schematic=$(just talos schematic-id "{{ node }}")" | yq -r -e 'select(.kind == "UnattendedInstallConfig") | .installer.image'
+machine-image node:
+    just talos render-config "{{ node }}" |
+        yq -r -e 'select(.kind == "UnattendedInstallConfig") | .installer.image'
 
 [private]
 schematic-file node="":
@@ -160,7 +174,14 @@ schematic-file node="":
 
 [private]
 schematic-id node="":
-    curl -sX POST --data-binary @<(just template "$(just talos schematic-file "{{ node }}")") "https://factory.talos.dev/schematics" | jq -r '.id'
+    file="$(just talos schematic-file "{{ node }}")"
+    schematic="$(just template "$file")"
+    id="$(printf '%s\n' "$schematic" |
+        curl -fsSX POST --data-binary @- https://factory.talos.dev/schematics |
+        jq -er '.id')"
+    [[ "$id" =~ ^[0-9a-f]{64}$ ]] ||
+        just log fatal "The Image Factory returned no schematic ID" id "$id"
+    echo "$id"
 
 [private]
 talos-endpoint:
