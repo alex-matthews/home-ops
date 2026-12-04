@@ -29,7 +29,8 @@ log lvl msg *args:
 template file *args:
     output=$(minijinja-cli "{{ file }}" {{ args }})
     if [[ "$output" == *"op://"* ]]; then
-        op inject <<< "$output"
+        # Piped: bash 3.2 passes a here-string as a file, which op rejects.
+        printf '%s\n' "$output" | op inject
     else
         printf '%s\n' "$output"
     fi

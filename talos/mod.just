@@ -7,7 +7,8 @@ set shell := ['bash', '-euo', 'pipefail', '-c']
 [confirm('Apply Talos config to ' + node + ' [y|N] ?')]
 [doc('Apply Talos config to a node')]
 apply-node node *args:
-    just talos render-config "{{ node }}" | talosctl -n "{{ node }}" apply-config -f /dev/stdin {{ args }}
+    config="$(just talos render-config "{{ node }}")"
+    printf '%s\n' "$config" | talosctl -n "{{ node }}" apply-config -f /dev/stdin {{ args }}
 
 [doc('Show the administrative Talos client certificate expiry')]
 cert-check:
@@ -31,6 +32,7 @@ cert-renew role="admin":
     while IFS= read -r node; do nodes+=("$node"); done < <(yq -r '.nodes[]' <<<"$info")
     endpoints=()
     while IFS= read -r endpoint; do endpoints+=("$endpoint"); done < <(yq -r '.endpoints[]' <<<"$info")
+    (( ${#nodes[@]} && ${#endpoints[@]} )) || just log fatal "The talosconfig lists no nodes or endpoints"
     endpoint="${endpoints[0]}"
     tmpd="$(mktemp -d)"
     trap 'rm -rf "$tmpd"' EXIT
@@ -74,9 +76,12 @@ render-config node:
     if [[ -f "{{ source_directory() }}/nodes/workers/{{ node }}.yaml.j2" ]]; then
         role="workers"
     fi
-    talosctl machineconfig patch <(just template "{{ source_directory() }}/cluster.yaml.j2" -D "schematic=${schematic}") \
-        -p @<(just template "{{ source_directory() }}/${role}.yaml.j2") \
-        -p @<(just template "{{ source_directory() }}/nodes/${role}/{{ node }}.yaml.j2")
+    cluster="$(just template "{{ source_directory() }}/cluster.yaml.j2" -D "schematic=${schematic}")"
+    role_patch="$(just template "{{ source_directory() }}/${role}.yaml.j2")"
+    node_patch="$(just template "{{ source_directory() }}/nodes/${role}/{{ node }}.yaml.j2")"
+    talosctl machineconfig patch <(printf '%s\n' "$cluster") \
+        -p @<(printf '%s\n' "$role_patch") \
+        -p @<(printf '%s\n' "$node_patch")
 
 [confirm('Reset all nodes (--force for full wipe) [y|N] ?')]
 [doc('Reset all nodes (--force for full wipe); refuses while any node still maps an RBD volume')]
@@ -97,7 +102,8 @@ reset-cluster *args:
     done
     for node in $(talosctl config info -o yaml | yq -r '.nodes[]'); do
         just log info "Resetting node" node "$node" mode "$mode"
-        talosctl -n "$node" reset --reboot --wait=false --graceful=false "${wipe[@]}" "${pass[@]}"
+        talosctl -n "$node" reset --reboot --wait=false --graceful=false \
+            ${wipe[@]+"${wipe[@]}"} ${pass[@]+"${pass[@]}"}
     done
 
 [confirm('Reset node ' + node + ' (--force for full wipe) [y|N] ?')]
@@ -113,7 +119,8 @@ reset-node node *args:
         fi
     done
     just log info "Resetting node" node "{{ node }}" mode "$mode"
-    talosctl -n "{{ node }}" reset --reboot --wait=false --graceful=false "${wipe[@]}" "${pass[@]}"
+    talosctl -n "{{ node }}" reset --reboot --wait=false --graceful=false \
+        ${wipe[@]+"${wipe[@]}"} ${pass[@]+"${pass[@]}"}
 
 [confirm('Shutdown node ' + node + ' [y|N] ?')]
 [doc('Shutdown a node')]
@@ -128,7 +135,8 @@ upgrade-k8s version:
 [confirm('Upgrade node ' + node + ' [y|N] ?')]
 [doc('Upgrade Talos version on a node')]
 upgrade-node node *args:
-    talosctl -n "{{ node }}" upgrade -i "$(just talos machine-image "{{ node }}")" --timeout=10m {{ args }}
+    image="$(just talos render-config "{{ node }}" | yq -r -e 'select(.kind == "UnattendedInstallConfig") | .installer.image')"
+    talosctl -n "{{ node }}" upgrade -i "$image" --timeout=10m {{ args }}
 
 [private]
 cert-days-left file:
@@ -145,10 +153,6 @@ cert-reminder days="30":
     fi
 
 [private]
-machine-image node="":
-    just template "{{ source_directory() }}/cluster.yaml.j2" -D "schematic=$(just talos schematic-id "{{ node }}")" | yq -r -e 'select(.kind == "UnattendedInstallConfig") | .installer.image'
-
-[private]
 schematic-file node="":
     file="{{ source_directory() }}/schematic.yaml.j2"
     if [[ -n "{{ node }}" ]]; then
@@ -160,7 +164,8 @@ schematic-file node="":
 
 [private]
 schematic-id node="":
-    curl -sX POST --data-binary @<(just template "$(just talos schematic-file "{{ node }}")") "https://factory.talos.dev/schematics" | jq -r '.id'
+    schematic="$(just template "$(just talos schematic-file "{{ node }}")")"
+    printf '%s\n' "$schematic" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -er '.id | select(test("^[0-9a-f]{64}$"))'
 
 [private]
 talos-endpoint:
