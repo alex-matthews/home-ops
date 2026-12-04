@@ -85,8 +85,16 @@ render-config node:
     config="$(talosctl machineconfig patch <(printf '%s\n' "$cluster") \
         -p @<(printf '%s\n' "$role_patch") \
         -p @<(printf '%s\n' "$node_patch"))"
-    printf '%s\n' "$config" |
-        talosctl validate --mode metal --strict --config /dev/stdin >&2
+    diag="$(printf '%s\n' "$config" |
+        talosctl validate --mode metal --strict --config /dev/stdin 2>&1)" || {
+        printf '%s\n' "$diag" >&2
+        exit 1
+    }
+    printf '%s\n' "$diag" >&2
+    # --strict still exits 0 for some warnings, so refuse any it prints.
+    if [[ "$diag" == *"WARNING: "* ]]; then
+        just log fatal "talosctl validate reported warnings" node "{{ node }}"
+    fi
     printf '%s\n' "$config"
 
 [confirm('Reset all nodes (--force for full wipe) [y|N] ?')]
@@ -178,9 +186,9 @@ schematic-id node="":
     schematic="$(just template "$file")"
     id="$(printf '%s\n' "$schematic" |
         curl -fsSX POST --data-binary @- https://factory.talos.dev/schematics |
-        jq -er '.id')"
+        jq -r '.id | strings')"
     [[ "$id" =~ ^[0-9a-f]{64}$ ]] ||
-        just log fatal "The Image Factory returned no schematic ID" id "$id"
+        just log fatal "The Image Factory returned no valid schematic ID"
     echo "$id"
 
 [private]
