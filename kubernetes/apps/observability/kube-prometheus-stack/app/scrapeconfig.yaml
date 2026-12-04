@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: garage
+spec:
+  jobName: garage
+  # Garage builds /metrics on request, taking about seven seconds.
+  scrapeInterval: 2m
+  scrapeTimeout: 30s
+  staticConfigs:
+    - targets:
+        - garage.internal:3903
