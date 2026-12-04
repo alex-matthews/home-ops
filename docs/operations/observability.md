@@ -23,7 +23,9 @@ The cockpit queries Prometheus firing rules without Alertmanager suppression.
 Check Alertmanager's alert status and the [declared
 silences](../../kubernetes/apps/observability/silence-operator/silences)
 before reporting a condition as new; a new silence is a `Silence` added there
-by pull request. Suppression is context with an expiry, not proof of health.
+by pull request. During a Talos upgrade, tuppr also holds a temporary silence
+in Alertmanager itself; its IDs are in the TalosUpgrade's
+`status.alertSilenceIDs`, and it lifts shortly after the run ends. Suppression is context with an expiry, not proof of health.
 Inspect rule evaluation errors before interpreting garbled annotations. The
 [failed-jobs
 panel](../../kubernetes/apps/observability/grafana/dashboards/home-ops/cockpit/prometheusrule.yaml)
