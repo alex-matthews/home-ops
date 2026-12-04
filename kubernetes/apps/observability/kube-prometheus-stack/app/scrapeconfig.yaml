@@ -5,9 +5,7 @@ kind: ScrapeConfig
 metadata:
   name: garage
 spec:
+  jobName: garage
   staticConfigs:
     - targets:
         - garage.internal:3903
-  relabelings:
-    - targetLabel: job
-      replacement: garage
