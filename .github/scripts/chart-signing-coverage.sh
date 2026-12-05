@@ -45,7 +45,7 @@ sources() {
   rm -rf "$dir"
 }
 blank() { [ "$1" = - ] && printf '' || printf '%s' "$1"; }
-in_list() { printf '%s\n' "$2" | tr ' ' '\n' | grep -Fqx -- "$1"; }
+in_list() { grep -Fqx -- "$1" <<< "${2// /$'\n'}"; }
 
 head_sources="$(sources "$HEAD")" || exit 2
 base_sources="$(sources "$BASE")" || exit 2
