@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: kritika-postgres
 spec:
+  # Lets the rename to kritika-database leave the Cluster and its claims.
+  deletionPolicy: Orphan
   dependsOn:
     - name: cloudnative-pg
       namespace: cnpg-system
