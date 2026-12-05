@@ -61,7 +61,7 @@ for file in "$@"; do
     esac
     digest="$(tr -d '[:space:]' < "$work/response")"
   fi
-  if ! printf '%s\n' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+  if ! grep -Eq '^sha256:[0-9a-f]{64}$' <<< "$digest"; then
     digest=-; inconclusive 'invalid or unsupported digest'; continue
   fi
 

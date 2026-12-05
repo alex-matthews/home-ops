@@ -37,7 +37,7 @@ lefthook = "2.3.1"
 # Renovate on oxfmt_v* tags; rename_exe installs it as `oxfmt`.
 "github:oxc-project/oxc" = { version = "0.81.0", version_prefix = "oxfmt_v", matching_regex = "^oxfmt-", rename_exe = "oxfmt" }
 # Lints the bash scripts CI runs (.github/scripts, tests); run via `mise exec -- shellcheck`.
-shellcheck = "0.11.0"
+shellcheck = "0.12.0"
 sops = "3.13.3"
 talosctl = "1.14.5"
 yq = "4.54.3"
