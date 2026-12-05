@@ -33,10 +33,10 @@ spec:
       kind: Node
       expr: |-
         status.conditions.exists(c, c.type == 'Ready' && c.status == 'True') && !(has(object.spec.unschedulable) && object.spec.unschedulable)
-  # Every alert but Watchdog, the UPS power alerts and tuppr's own, while a
-  # node upgrades.
+  # Every alert but Watchdog, the UPS power alerts, the etcd alerts for a member
+  # that does not rejoin, and tuppr's own, while a node upgrades.
   silences:
     - matchers:
         - name: alertname
-          value: Watchdog|UpsOnBattery|UpsBatteryLow|TalosUpgrade.+|KubernetesUpgrade.+|Tuppr.+|UpgradeJobRunningTooLong
+          value: Watchdog|UpsOnBattery|UpsBatteryLow|etcdMembersDown|etcdInsufficientMembers|etcdNoLeader|etcdHighNumberOfFailedProposals|TalosUpgrade.+|KubernetesUpgrade.+|Tuppr.+|UpgradeJobRunningTooLong
           matchType: "!~"
