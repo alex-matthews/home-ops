@@ -4,13 +4,15 @@ Verified 2026-10-05 against the repository at `main`; not against a live
 restore.
 
 [Policy](../../../../docs/policy/decisions.md#postgresql) owns the
-shared-cluster and durability choices; [access](../../../../docs/operations/access.md)
+cluster and durability choices; [access](../../../../docs/operations/access.md)
 covers the identities. Use
 [maintenance-window](../../maintenance-window/SKILL.md) for consumer holds
 or other disruption; select an isolated drill, migration or full rebuild
 before acting.
 
-The [cluster manifests](../../../../kubernetes/apps/database/postgres/app) declare
+Each cluster's manifests, from the
+[cnpg component](../../../../kubernetes/components/cnpg/kustomization.yaml) or
+in [database/postgres](../../../../kubernetes/apps/database/postgres/app), declare
 Barman base backups, WAL archiving and recovery. Only archived data is
 recoverable; retention or a healthy replica is not an unlimited guarantee.
 An empty archive blocks this recovery path. Two simultaneous archivers must
@@ -20,14 +22,19 @@ history.
 
 ## Admission and drills
 
-Admit consumers or start migrations only with a healthy archive/recovery
-window and a demonstrated second-cluster WAL replay. Read the cluster,
-backups and recovery window with:
+Rely on an app's cluster or start a migration only with a healthy
+archive/recovery window and a demonstrated second-cluster WAL replay. A
+component cluster is `<app>-postgres`, its ObjectStore has the same name and
+its server is `pg<major>`; read them with:
 
 ```bash
-mise exec -- kubectl -n database get cluster,scheduledbackup,backup
-mise exec -- kubectl -n database get objectstore r2 -o jsonpath='{.status.serverRecoveryWindow}'
+mise exec -- kubectl -n <namespace> get cluster,scheduledbackup,backup
+mise exec -- kubectl -n <namespace> get objectstore <app>-postgres -o jsonpath='{.status.serverRecoveryWindow.pg<major>}'
 ```
+
+The latest completed Backup must be newer than the Cluster; an older archive
+belongs to a previous cluster. For `database/postgres`, use namespace
+`database`, ObjectStore `r2` and server `postgres-v1`.
 
 For an approved drill:
 

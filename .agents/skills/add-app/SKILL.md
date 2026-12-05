@@ -63,10 +63,14 @@ Confirm with the user anything not already given:
    instead. This is a storage format exception, not permission for an agent
    to create or edit credential material. Ordinary credentials always go through
    1Password/ExternalSecret; never encrypt them directly into Git.
-7. **Database**: for PostgreSQL, follow [policy and admission](../../../docs/policy/decisions.md#postgresql)
-   before adding a consumer. Use [the existing consumer](../../../kubernetes/apps/database/postgres/app/litellm.yaml)
-   as the DatabaseRole/Database and reload-labelled Secret pattern; connect
-   through `postgres-rw`. Declare required extensions on the Database.
+7. **Database**: for PostgreSQL, follow [policy and admission](../../../docs/policy/decisions.md#postgresql).
+   Add a `<app>-database` Kustomization that includes the
+   [cnpg component](../../../kubernetes/components/cnpg/kustomization.yaml),
+   plus `cnpg/initdb` for a new database and `cnpg/vchord` if needed; it sets
+   `APP` and `CNPG_MAJOR` and substitutes from `cluster-secrets`. Connect
+   through `<app>-postgres-rw` with CNPG's generated `<app>-postgres-app`
+   Secret. Declare required extensions on a Database. Remove `cnpg/initdb`
+   once a Backup newer than the Cluster has completed.
 8. **Dependencies**: `dependsOn` follows the
    [reconciliation ordering rule](../../../docs/policy/decisions.md#reconciliation-ordering);
    the default is none.
