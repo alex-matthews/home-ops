@@ -68,9 +68,13 @@ Confirm with the user anything not already given:
    [cnpg component](../../../kubernetes/components/cnpg/kustomization.yaml),
    plus `cnpg/initdb` for a new database and `cnpg/vchord` if needed; it sets
    `APP` and `CNPG_MAJOR` and substitutes from `cluster-secrets`. Connect
-   through `<app>-postgres-rw` with CNPG's generated `<app>-postgres-app`
-   Secret. Declare required extensions on a Database. Remove `cnpg/initdb`
-   once a Backup newer than the Cluster has completed.
+   through `<app>-postgres-rw`. CNPG's generated `<app>-postgres-app` Secret
+   holds the database owner, for migrations. Where the app separates its
+   runtime connection, give that role a DatabaseRole whose password comes
+   from an External Secrets `Password` generator with `refreshPolicy:
+   CreatedOnce`, and only the privileges it needs. Declare required
+   extensions on a Database. Remove `cnpg/initdb` once a Backup newer than
+   the Cluster has completed.
 8. **Dependencies**: `dependsOn` follows the
    [reconciliation ordering rule](../../../docs/policy/decisions.md#reconciliation-ordering);
    the default is none.
