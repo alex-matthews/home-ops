@@ -167,16 +167,23 @@ establish which claims are protected.
 
 ## PostgreSQL
 
-Decided 2026-09-16.
+Decided 2026-09-16, amended 2026-12-06.
 
-The shared cluster is the default for small compatible consumers, each with
-its own database and role. Incompatible major/extension requirements justify
-separate clusters and archives. Node-local storage avoids double replication
-but shares system SSDs with etcd; retain SSD-health, write-latency and
-etcd-fsync monitoring; revisit the storage class if measured SSD wear or etcd
-fsync latency becomes unacceptable. Asynchronous failover can lose
-acknowledged writes. Revisit replication/durability policy when loss
-tolerance changes; more replicas alone do not make it synchronous. Expanding
+Each app runs its own `Cluster` from the
+[cnpg component](../../kubernetes/components/cnpg/kustomization.yaml), as
+[onedr0p](../peers.md) does, superseding the shared cluster as the default;
+`database/postgres` retires as its consumers move. An app's owner uses the
+Secret CNPG generates and its runtime role a generated password, so neither
+lives in 1Password. Each cluster archives to its own R2 folder per major
+version, `s3://cnpg/<app>/pg<major>/`: one repository, not the two of [data
+protection](#data-protection).
+
+Node-local storage avoids double replication but shares system SSDs with
+etcd; retain SSD-health, write-latency and etcd-fsync monitoring; revisit the
+storage class if measured SSD wear or etcd fsync latency becomes
+unacceptable. Synchronous replication with `dataDurability: preferred` waits
+for a standby only while one is healthy, so writes acknowledged while
+degraded can be lost; revisit when loss tolerance changes. Expanding
 beyond current placement requires wider node eligibility while preserving
 required pod anti-affinity.
 
@@ -186,7 +193,7 @@ Declared CNPG 1.30 on Kubernetes 1.37 is
 incompatibility, seek an approved upstream report, and revisit the choice if
 CNPG cannot run.
 
-Before admitting a consumer, satisfy the [archive and drill
+Before an app relies on its archive, satisfy the [archive and drill
 prerequisites](../../.agents/skills/restore-data/references/postgresql.md#admission-and-drills).
 
 ## kritika database exception
