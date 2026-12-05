@@ -32,9 +32,10 @@ mise exec -- kubectl -n <namespace> get cluster,scheduledbackup,backup
 mise exec -- kubectl -n <namespace> get objectstore <app>-postgres -o jsonpath='{.status.serverRecoveryWindow.pg<major>}'
 ```
 
-The latest completed Backup must be newer than the Cluster; an older archive
-belongs to a previous cluster. For `database/postgres`, use namespace
-`database`, ObjectStore `r2` and server `postgres-v1`.
+The latest completed Backup must be newer than the Cluster. Without one,
+check the archive's history before relying on it: Backup objects can be
+garbage-collected while the archive remains. For `database/postgres`, use
+namespace `database`, ObjectStore `r2` and server `postgres-v1`.
 
 For an approved drill:
 
