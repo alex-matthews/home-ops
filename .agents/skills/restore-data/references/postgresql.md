@@ -40,9 +40,9 @@ namespace `database`, ObjectStore `r2` and server `postgres-v1`.
 
 For an approved drill:
 
-1. Write a marker after the base backup and confirm its WAL segment archived.
-   A named restore point (`pg_create_restore_point`) followed by a WAL switch
-   gives the drill an exact target.
+1. Write a marker after the base backup, then create a named restore point
+   (`pg_create_restore_point`) and switch WAL. Confirm the segment holding the
+   restore point archived before recovering to it.
 2. Recover an isolated cluster with compatible PostgreSQL/extension images
    and libraries. Omit top-level WAL-archiver `plugins`, retaining the
    external-source plugin; the drill must not write to the source archive.
