@@ -17,7 +17,9 @@ spec:
         name: ${APP}-postgres-s3
         key: AWS_SECRET_ACCESS_KEY
     data:
-      compression: zstd
+      # R2 rejects unequal multipart parts: barman's zstd writes vary in size,
+      # while gzip streams through tar in fixed blocks.
+      compression: gzip
     wal:
       compression: zstd
   instanceSidecarConfiguration:
