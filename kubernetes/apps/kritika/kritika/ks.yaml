@@ -15,16 +15,31 @@ spec:
       namespace: cnpg-system
     - name: plugin-barman-cloud
       namespace: cnpg-system
-  # Only the Cluster: the PodMonitor CNPG created is deleted during handover.
+  # Not every object: the PodMonitor CNPG created is deleted during handover.
+  # The role's applied generation shows its runtime password is in PostgreSQL.
   healthChecks:
     - apiVersion: postgresql.cnpg.io/v1
       kind: Cluster
       name: kritika-postgres
       namespace: kritika
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      name: kritika-app
+      namespace: kritika
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: kritika-postgres-runtime
+      namespace: kritika
   healthCheckExprs:
     - apiVersion: postgresql.cnpg.io/v1
       kind: Cluster
       current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      current: has(status.observedGeneration) && status.observedGeneration == metadata.generation && status.applied
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: has(status.conditions) && status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
   interval: 1h
   path: ./kubernetes/apps/kritika/kritika/database
   postBuild:

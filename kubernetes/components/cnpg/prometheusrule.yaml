@@ -15,5 +15,7 @@ spec:
           for: 1h
           annotations:
             summary: "Backup age for ${APP}-postgres is unknown: no instance reports it"
+          # absent() keeps no labels from a regex, so name the cluster here.
           labels:
+            cluster: ${APP}-postgres
             severity: warning
