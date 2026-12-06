@@ -1,7 +1,8 @@
 # Restore PostgreSQL
 
-Verified 2026-10-05 against the repository at `main`; not against a live
-restore.
+Verified 2026-10-05 against the repository at `main`. The drill steps were
+followed on 2026-12-06, restoring kritika's `pg18` archive to a restore
+point.
 
 [Policy](../../../../docs/policy/decisions.md#postgresql) owns the
 cluster and durability choices; [access](../../../../docs/operations/access.md)
@@ -39,15 +40,19 @@ namespace `database`, ObjectStore `r2` and server `postgres-v1`.
 
 For an approved drill:
 
-1. Write a marker after the base backup and confirm its WAL segment archived.
+1. Write a marker after the base backup, then create a named restore point
+   (`pg_create_restore_point`) and switch WAL. Confirm the segment holding the
+   restore point archived before recovering to it.
 2. Recover an isolated cluster with compatible PostgreSQL/extension images
    and libraries. Omit top-level WAL-archiver `plugins`, retaining the
    external-source plugin; the drill must not write to the source archive.
+   Without them CNPG still reports `ContinuousArchiving=True` but uploads
+   nothing. A named `recoveryTarget` also needs the base `backupID`.
 3. Check available extensions (`pg_available_extensions`) and restored
-   per-database versions (`pg_extension`), health, marker, databases and roles;
-   record
-   selected backup/timeline and recovery window. Remove only drill resources
-   under the approved cleanup plan.
+   per-database versions (`pg_extension`), health, marker, databases, roles
+   and row counts; unlogged tables come back empty. Record the selected
+   backup, timeline and recovery window. Remove only drill resources under
+   the approved cleanup plan.
 
 Earlier PostgreSQL drills read R2 under the versions their record names (the
 retired `storage-and-backups.md`, listed in the [retired
