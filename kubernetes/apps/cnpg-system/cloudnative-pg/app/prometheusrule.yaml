@@ -3,13 +3,13 @@
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
-  name: postgres
+  name: cloudnative-pg
 spec:
   groups:
-    - name: postgres.rules
+    - name: cloudnative-pg.rules
       rules:
-        # The daily base backup at 00:00Z takes under a minute, so its age peaks
-        # just under 24h; 25h is one missed run. Zero means no backup yet.
+        # A daily base backup takes under a minute, so its age peaks just under
+        # 24h; 25h is one missed run. Zero means no backup yet.
         - alert: PostgresBackupTooOld
           expr: |-
             time() - max by (namespace, job) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp) > 25 * 3600
@@ -29,10 +29,11 @@ spec:
             severity: warning
         - alert: PostgresBackupMetricsAbsent
           expr: |-
-            absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{job="database/postgres"})
+            max by (namespace, job) (cnpg_collector_up)
+              unless on (namespace, job) barman_cloud_cloudnative_pg_io_last_available_backup_timestamp
           for: 1h
           annotations:
-            summary: "Backup age for database/postgres is unknown: no instance reports it"
+            summary: "Backup age for {{ $labels.job }} is unknown: no instance reports it"
           labels:
             severity: warning
         - alert: PostgresArchivingFailing

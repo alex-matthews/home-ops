@@ -68,7 +68,8 @@ Confirm with the user anything not already given:
    [cnpg component](../../../kubernetes/components/cnpg/kustomization.yaml),
    plus `cnpg/initdb` for a new database and `cnpg/vchord` if needed; it sets
    `APP` and `CNPG_MAJOR` and substitutes from `cluster-secrets`. Connect
-   through `<app>-postgres-rw`. CNPG's generated `<app>-postgres-app` Secret
+   through `<app>-postgres-rw`; the app's Kustomization depends on
+   `<app>-database`. CNPG's generated `<app>-postgres-app` Secret
    holds the database owner, for migrations. Where the app separates its
    runtime connection, give that role a DatabaseRole and only the privileges
    it needs. Its password comes from an External Secrets `Password`

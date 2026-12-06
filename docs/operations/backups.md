@@ -18,11 +18,18 @@ mounts, are not protected by association. Zeroscaler, an autoscaler that
 scales an app to zero while the NAS probe fails, protects runtime NAS
 consumers; it does not cover backup movers.
 
-List the protected apps and the Zeroscaler consumers with:
+A PostgreSQL cluster from the [cnpg
+component](../../kubernetes/components/cnpg/kustomization.yaml) archives to R2
+under the [PostgreSQL policy](../policy/decisions.md#postgresql).
+
+List the protected apps, the component clusters and the Zeroscaler consumers
+with:
 
 ```bash
 # Apps whose claim is protected
 git grep -l 'components/kopiur' -- 'kubernetes/apps/*/ks.yaml'
+# Apps with their own PostgreSQL cluster
+git grep -l 'components/cnpg' -- 'kubernetes/apps/*/ks.yaml'
 # NAS consumers that Zeroscaler scales to zero
 git grep -l 'components/zeroscaler' -- 'kubernetes/apps/*/ks.yaml'
 ```
@@ -32,10 +39,9 @@ the local repository. No protected app has an off-site restore test;
 PostgreSQL's R2 drills do not fill that gap.
 
 Outside coverage by decision: observability claims; Hermes runtime state, on
-a plain claim with no backup; `kritika-postgres`, under the [kritika
-database exception](../policy/decisions.md#kritika-database-exception). Garage
-setup and upgrades need the operator's NAS runbook, which is not tracked
-here; obtain it before a recovery window needs it.
+a plain claim with no backup. Garage setup and upgrades need the operator's
+NAS runbook, which is not tracked here; obtain it before a recovery window
+needs it.
 
 ## Maintenance and health
 
