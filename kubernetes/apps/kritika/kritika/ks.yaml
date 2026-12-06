@@ -5,20 +5,57 @@ kind: Kustomization
 metadata:
   name: kritika-database
 spec:
+  components:
+    - ../../../../components/cnpg
+    - ../../../../components/cnpg/vchord
   # Removing or renaming this Kustomization leaves the Cluster and its claims.
   deletionPolicy: Orphan
   dependsOn:
     - name: cloudnative-pg
       namespace: cnpg-system
+    - name: plugin-barman-cloud
+      namespace: cnpg-system
+  # Not every object: the PodMonitor CNPG created is deleted during handover.
+  # The role's applied generation shows its runtime password is in PostgreSQL.
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: kritika-postgres
+      namespace: kritika
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      name: kritika-app
+      namespace: kritika
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: kritika-postgres-runtime
+      namespace: kritika
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      current: has(status.observedGeneration) && status.observedGeneration == metadata.generation && status.applied
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: has(status.conditions) && status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
   interval: 1h
-  path: ./kubernetes/apps/kritika/kritika/cluster
+  path: ./kubernetes/apps/kritika/kritika/database
+  postBuild:
+    substitute:
+      APP: kritika
+      CNPG_CAPACITY: 10Gi
+      CNPG_MAJOR: "18"
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: kritika
-  wait: true
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -26,6 +63,8 @@ kind: Kustomization
 metadata:
   name: kritika
 spec:
+  dependsOn:
+    - name: kritika-database
   interval: 1h
   path: ./kubernetes/apps/kritika/kritika/app
   postBuild:

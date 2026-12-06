@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ${APP}-postgres
+spec:
+  groups:
+    - name: ${APP}-postgres.rules
+      rules:
+        # Fires whether the plugin stops reporting or the whole scrape is gone.
+        - alert: PostgresBackupMetricsAbsent
+          expr: |-
+            absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{job=~".+/${APP}-postgres"})
+          for: 1h
+          annotations:
+            summary: "Backup age for ${APP}-postgres is unknown: no instance reports it"
+          # absent() keeps no labels from a regex, so name the cluster here.
+          labels:
+            cluster: ${APP}-postgres
+            severity: warning

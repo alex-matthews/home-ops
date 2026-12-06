@@ -80,7 +80,7 @@ admission surface.
 
 ## Reconciliation ordering
 
-Decided 2026-09-04.
+Decided 2026-09-04, amended 2026-12-06.
 
 The [ordering decision](https://github.com/alex-matthews/home-ops/issues/1872)
 sets the rule: a Kustomization whose product is instances of an operator's
@@ -93,6 +93,13 @@ edge by default: availability edges block unrelated spec changes during an
 outage. Change an established edge only with new controller/incident
 evidence and a reason.
 
+An app also depends on its own `<app>-database` Kustomization from the [cnpg
+component](../../kubernetes/components/cnpg/kustomization.yaml), as onedr0p's
+apps do: that Kustomization creates the connection Secrets its pods need at
+startup. This is an ordering prerequisite, not a Helm remediation exception.
+While the database Kustomization is not Ready, the app's own changes wait
+too.
+
 Direct custom resources can retry until the API appears. A Helm exception must
 show failure after release history is recorded, exhausting the [parent
 remediation budget](../../kubernetes/flux/cluster/ks.yaml). Check effective
@@ -103,7 +110,7 @@ the resulting graph.
 
 ## Dependency edges
 
-Verified 2026-10-28 against the repository at `main`.
+Verified 2026-12-06 against the repository at `main`.
 
 The graph under the [ordering rule](#reconciliation-ordering) is the
 `dependsOn` of the Flux Kustomizations. List it with:
@@ -112,8 +119,8 @@ The graph under the [ordering rule](#reconciliation-ordering) is the
 mise exec -- yq -N 'select(.spec.dependsOn) | .metadata.name + " -> " + .spec.dependsOn[].name' $(git ls-files 'kubernetes/apps/*/ks.yaml')
 ```
 
-Every edge links an operator's instances to the operator, or an operator to
-its CRD chart, except these:
+Every edge links an operator's instances to the operator, an operator to its
+CRD chart, or an app to its own database, except these:
 
 | Edge                                               | Reason                                                                                                                                                 |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -195,19 +202,6 @@ CNPG cannot run.
 
 Before an app relies on its archive, satisfy the [archive and drill
 prerequisites](../../.agents/skills/restore-data/references/postgresql.md#admission-and-drills).
-
-## kritika database exception
-
-Decided 2026-10-04, amended 2026-11-18.
-
-kritika runs its own `Cluster`, `kritika-postgres`, in the `kritika`
-namespace, with two instances on `openebs-hostpath`, synchronous replication
-with `dataDurability: preferred`, and no backup. A node drain or upgrade
-switches the primary over to the other instance, which drops connections
-briefly instead of waiting for the node to return. Its history is accepted
-as losable: reviews and findings remain on GitHub. A separate cluster can
-be upgraded or reset on its own. Revisit if that history becomes worth
-keeping.
 
 ## Renovate review
 
