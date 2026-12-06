@@ -95,10 +95,10 @@ evidence and a reason.
 
 An app also depends on its own `<app>-database` Kustomization from the [cnpg
 component](../../kubernetes/components/cnpg/kustomization.yaml), as onedr0p's
-apps do: its connection Secrets are generated there, so without the edge its
-pods cannot start and its HelmRelease can spend its remediation budget
-waiting. The cost is the usual one: while the database Kustomization is not
-Ready, the app's own changes wait too.
+apps do: that Kustomization creates the connection Secrets its pods need at
+startup. This is an ordering prerequisite, not a Helm remediation exception.
+While the database Kustomization is not Ready, the app's own changes wait
+too.
 
 Direct custom resources can retry until the API appears. A Helm exception must
 show failure after release history is recorded, exhausting the [parent

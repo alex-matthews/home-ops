@@ -83,6 +83,10 @@ spec:
         existingSecret: kritika-postgres-runtime
       owner:
         existingSecret: kritika-postgres-app
+    # CNPG's owner URI has no query parameters; pgx takes these as defaults.
+    env:
+      PGSSLMODE: require
+      PGCONNECT_TIMEOUT: "10"
     gatewayCache:
       enabled: true
       storage:

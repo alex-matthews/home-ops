@@ -8,5 +8,6 @@ resources:
   - ./imagecatalog.yaml
   - ./cluster.yaml
   - ./scheduledbackup.yaml
+  - ./prometheusrule.yaml
   - ./litellm.yaml
   - ./memini.yaml

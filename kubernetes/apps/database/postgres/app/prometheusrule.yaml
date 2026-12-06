@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: postgres
+spec:
+  groups:
+    - name: postgres.rules
+      rules:
+        - alert: PostgresBackupMetricsAbsent
+          expr: |-
+            absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{job="database/postgres"})
+          for: 1h
+          annotations:
+            summary: "Backup age for database/postgres is unknown: no instance reports it"
+          labels:
+            severity: warning

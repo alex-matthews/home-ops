@@ -27,15 +27,6 @@ spec:
             summary: "The latest base backup of {{ $labels.job }} failed"
           labels:
             severity: warning
-        - alert: PostgresBackupMetricsAbsent
-          expr: |-
-            max by (namespace, job) (cnpg_collector_up)
-              unless on (namespace, job) barman_cloud_cloudnative_pg_io_last_available_backup_timestamp
-          for: 1h
-          annotations:
-            summary: "Backup age for {{ $labels.job }} is unknown: no instance reports it"
-          labels:
-            severity: warning
         - alert: PostgresArchivingFailing
           expr: |-
             (cnpg_pg_stat_archiver_last_failed_time - cnpg_pg_stat_archiver_last_archived_time) > 1
