@@ -2,21 +2,21 @@
 
 When a chart version or a HelmRelease's values change, render the
 HelmRelease with this repository's values, from the repository root, with
-the namespace's directory as the path. The flags match Render's: a missing
-Secret is tolerated, and chart versions carry no digest suffix, as
-flux-instance applies them.
+the namespace's directory as the path. `--disable-chart-digest-tracking`
+matches flux-instance, which runs Flux without chart digest tracking, so
+chart versions render without a digest suffix.
 
 With git history, diff it against the base, which flate renders from that
 revision's Git objects:
 
 ```
-flate diff hr <name> --base origin/main --path kubernetes/apps/<namespace> --allow-missing-kinds Secret --disable-chart-digest-tracking --no-progress -o diff
+flate diff hr <name> --base origin/main --path kubernetes/apps/<namespace> --disable-chart-digest-tracking --no-progress -o diff
 ```
 
 Without history, as in kritika's checkout, build the head alone:
 
 ```
-flate build hr <name> --path kubernetes/apps/<namespace> --allow-missing-kinds Secret --disable-chart-digest-tracking --no-progress
+flate build hr <name> --path kubernetes/apps/<namespace> --disable-chart-digest-tracking --no-progress
 ```
 
 A HelmRelease whose Kustomization depends on one in another namespace is
@@ -24,7 +24,7 @@ reported as blocked there; render it from the whole tree instead, from
 the entry point Flux reads, which takes several times the memory:
 
 ```
-flate build hr <name> -n <namespace> --path kubernetes/flux/cluster --allow-missing-kinds Secret --disable-chart-digest-tracking --no-progress
+flate build hr <name> -n <namespace> --path kubernetes/flux/cluster --disable-chart-digest-tracking --no-progress
 ```
 
 A named render selects the HelmRelease and the inputs it needs. flate does
@@ -43,10 +43,9 @@ A render that succeeds is an offline approximation of what the cluster
 applies: CRDs and Secrets are left out, the patches the parent
 Kustomization applies are there only in the whole-tree render, and
 templates that branch on Kubernetes capabilities see flate's bundled
-version, not the cluster's. A `${VAR}` from `cluster-secrets` stays
-unsubstituted, since its SOPS data is unreadable offline. Within that, take
-the label values, resource names and ports the search for dependents needs
-from the render rather than from a reading of the template. When the whole
-output is too long, narrow a build with `--only-kinds <kind>` or filter the
-rendered YAML. Where only the head renders, what the base produced is read
-upstream, or from the names this repository already refers to.
+version, not the cluster's. Within that, take the label values, resource
+names and ports the search for dependents needs from the render rather than
+from a reading of the template. When the whole output is too long, narrow a
+build with `--only-kinds <kind>` or filter the rendered YAML. Where only the
+head renders, what the base produced is read upstream, or from the names
+this repository already refers to.

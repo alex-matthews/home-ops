@@ -8,8 +8,7 @@ other clusters through the [peers catalogue](docs/peers.md).
 
 ## Validate locally
 
-Verified 2026-12-07 on the flate 0.8.2 upgrade with flate 0.8.2; not
-against the live cluster.
+Verified 2026-12-07 with flate 0.8.2; not against the live cluster.
 
 Run the smallest set of checks that matches the change, read what they print,
 and report what they did not prove. Use the pinned tools through `mise exec`.
@@ -42,9 +41,9 @@ mise exec -- kubectl kustomize kubernetes/apps/<namespace>/<app>/app
 mise exec -- flate test all -p ./kubernetes/flux/cluster
 ```
 
-Run flate through `mise exec`: `.mise/config.toml` sets its
-`--allow-missing-kinds Secret` and `--disable-chart-digest-tracking` as
-`FLATE_*` variables.
+Run flate through `mise exec`: `.mise/config.toml` sets
+`FLATE_DISABLE_CHART_DIGEST_TRACKING`, so chart versions render as the
+cluster applies them.
 
 Keep `test all` full-tree: adding `--base` switches it to changed-only mode.
 
@@ -60,7 +59,7 @@ mise exec -- flate diff images -p ./kubernetes/flux/cluster --base origin/main -
 ### What a local render proves
 
 flate renders the working tree without a cluster
-([behaviour and limits](https://redirect.github.com/home-operations/flate/blob/bbb6ebc344da051752dbdb1b413860ceffcfb63d/README.md#differences-from-a-live-cluster)).
+([behaviour and limits](https://redirect.github.com/home-operations/flate/blob/618e44b5785f81a16f64217f0323f0934d638580/README.md#differences-from-a-live-cluster)).
 Read the rendered objects, the base and the warnings, not only the pass count.
 A clean run does not cover:
 
@@ -68,9 +67,8 @@ A clean run does not cover:
   SOPS-encrypted: a variable takes its default or renders empty, or stays
   literal when nothing its Kustomization substitutes is readable, with an
   `UnresolvedSubstitution` warning;
-- SOPS-encrypted values, which flate leaves out with a `SOPSUnreadable`
-  warning;
-- sources and Helm values that `--allow-missing-kinds Secret` skipped;
+- SOPS-encrypted keys, which flate treats as missing even when their Secret
+  or ConfigMap is present;
 - Secrets and CRDs, which are left out of the output by default;
 - chart signatures, decryption, admission or runtime health.
 

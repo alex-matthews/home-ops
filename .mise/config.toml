@@ -2,9 +2,7 @@ min_version = "2026.10.2"
 
 [env]
 FLATE_PATH = "{{config_root}}/kubernetes/flux/cluster"
-# flate 0.7 reads these, so every `mise exec -- flate` gets them: Secrets are
-# never in Git, and Flux here does not track chart digests.
-FLATE_ALLOW_MISSING_KINDS = "Secret"
+# flux-instance runs Flux without chart digest tracking; renders match it.
 FLATE_DISABLE_CHART_DIGEST_TRACKING = "true"
 KUBECONFIG = "{{config_root}}/kubeconfig-readonly"
 MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
