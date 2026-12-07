@@ -4,45 +4,28 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: kritika
-  labels:
-    # Migrations are one-way: retry a failed upgrade, never roll it back, and
-    # keep cleanupOnFail off so a failed wait leaves the new runner policies.
-    home-ops/remediation: forward-only
 spec:
   chartRef:
     kind: OCIRepository
     name: kritika
   interval: 1h
-  install:
-    crds: CreateReplace
-    strategy:
-      name: RetryOnFailure
-  upgrade:
-    crds: CreateReplace
-    strategy:
-      name: RetryOnFailure
   values:
     replicas: 2
-    # For 0.0.131: after migration 0071, a 0.0.121 pod cannot take a model
-    # slot, so no old pod may run beside a new one. Back to the chart's
-    # RollingUpdate once both run 0.0.131.
-    strategy:
-      type: Recreate
-      rollingUpdate: null
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
     config:
       webUrl: https://{{ .Release.Name }}.${SECRET_DOMAIN}
+      badgeUrl: https://{{ .Release.Name }}-webhook.${SECRET_DOMAIN}
       auth:
         admin:
           password: { env: KRITIKA_AUTH_ADMIN_PASSWORD }
       review:
-        model: plan/~astra-latest
+        model: plan/~sol-latest
         fallback: openrouter/~openai/gpt-sol-latest
         effort: high
         approve: true
       confidence:
-        model: anthropic/~opus-latest
+        model: anthropic/~sonnet-latest
         fallback: openrouter/~anthropic/claude-sonnet-latest
       embedding:
         model: openrouter/voyageai/voyage-code-4
@@ -61,7 +44,7 @@ spec:
           type: anthropic
           apiKey: { env: KRITIKA_ANTHROPIC_API_KEY }
           pricing:
-            ~opus-latest: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
+            ~sonnet-latest: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
         plan: { type: chatgpt }
         openrouter: { type: openrouter, apiKey: { env: KRITIKA_OPENROUTER_API_KEY } }
       egress:
@@ -71,11 +54,6 @@ spec:
         exclude:
           - { name: forks, expr: pr.fork }
       ignore: ["**/?*.sops.*"]
-      limits:
-        reviewsPerDay: 40
-      agent:
-        commandTimeout: 2m
-        timeout: 30m
       transcriptRetention: 2400h
       diffRetention: 2400h
       # To pause kritika, uncomment this. Never toggle home-ops in the
@@ -110,16 +88,6 @@ spec:
           runtimeClassName: gvisor
     httpRoute:
       enabled: true
-      annotations:
-        # The badges route makes this name public: check its root answers 404.
-        gatus.home-operations.com/endpoint: |-
-          name: kritika-public-root-404
-          group: external
-          guarded: false
-          client:
-            dns-resolver: tcp://1.1.1.1:53
-            ignore-redirect: true
-          conditions: ["[STATUS] == 404"]
       parentRefs:
         - name: envoy-internal
           namespace: network
