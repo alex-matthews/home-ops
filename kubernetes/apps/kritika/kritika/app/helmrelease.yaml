@@ -23,6 +23,12 @@ spec:
       name: RetryOnFailure
   values:
     replicas: 2
+    # For 0.0.131: after migration 0071, a 0.0.121 pod cannot take a model
+    # slot, so no old pod may run beside a new one. Back to the chart's
+    # RollingUpdate once both run 0.0.131.
+    strategy:
+      type: Recreate
+      rollingUpdate: null
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
     config:
