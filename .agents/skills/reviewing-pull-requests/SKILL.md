@@ -184,8 +184,9 @@ down for that restart. Read a restart from the pod template's annotations
 in the render, not from whether the configuration's data changed: CoreDNS
 rolled on a `helm.sh/chart` label alone, through its `checksum/config`
 (#2457). Name a CRD, schema or data change that a revert does not undo.
-A failed upgrade is rolled back and retried, up to five times
-(`kubernetes/flux/cluster/ks.yaml`); propose no other remediation for one.
+Flux rolls back a failed upgrade and retries it up to five times
+(`kubernetes/flux/cluster/ks.yaml`). Flag an upgrade if the previous
+release cannot run against the migrated data.
 The one check exercises the changed path, not pod readiness.
 
 The checked lines are at most ten, of 200 bytes each. Within them, cover
