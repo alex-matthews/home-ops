@@ -19,6 +19,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  MISE_EXEC_AUTO_INSTALL: "false"
+
 jobs:
   check:
     name: Model References

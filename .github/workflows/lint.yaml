@@ -15,6 +15,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  MISE_EXEC_AUTO_INSTALL: "false"
+
 jobs:
   lint:
     name: Lint
@@ -90,7 +93,8 @@ jobs:
             tools+=(actionlint)
           fi
 
-          if [ "${SHELL_FILES}" != "[]" ]; then
+          # actionlint checks run: scripts only when shellcheck is on PATH.
+          if [ "${ACTIONLINT_FILES}" != "[]" ] || [ "${SHELL_FILES}" != "[]" ]; then
             tools+=(shellcheck)
           fi
 

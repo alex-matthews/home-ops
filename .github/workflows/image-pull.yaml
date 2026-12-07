@@ -32,6 +32,8 @@ jobs:
     needs: filter
     name: Image Pull - Flate Diff
     runs-on: ubuntu-latest
+    env:
+      MISE_EXEC_AUTO_INSTALL: "false"
     outputs:
       images: ${{ steps.flate.outputs.images }}
     steps:

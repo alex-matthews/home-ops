@@ -17,6 +17,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  MISE_EXEC_AUTO_INSTALL: "false"
+
 jobs:
   watch:
     name: Chart Signing Watch
