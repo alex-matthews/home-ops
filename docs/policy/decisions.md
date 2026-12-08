@@ -84,11 +84,13 @@ policy and investigate. Image admission, digest inventories and provenance
 layers need separate decisions; this mechanism adds no operator, CRD or
 admission surface.
 
-The boundary is unproven for inline templates until echo passes this test
-after the move. Record echo's verified artifact digest and Helm revision.
-Give it a candidate that cannot verify, and show `SourceVerified=False`
-with the digest, the revision and workload health unchanged. Then restore
-the identity and confirm verification recovers.
+Echo proved this boundary for inline templates on 2026-12-09, on
+source-controller v1.10.2 and helm-controller v1.7.2. A 0.2.6 candidate with
+a non-matching signer gave `SourceVerified=False` for three minutes while
+the verified 0.2.7 artifact, Helm revision 4 and both pods stayed unchanged;
+restoring the identity recovered verification. Repeat this when Flux
+changes: record echo's verified artifact digest and Helm revision, give it a
+candidate that cannot verify, check that nothing else changes, then restore.
 
 ## Reconciliation ordering
 
