@@ -84,13 +84,17 @@ policy and investigate. Image admission, digest inventories and provenance
 layers need separate decisions; this mechanism adds no operator, CRD or
 admission surface.
 
-Echo proved this boundary for inline templates on 2026-12-09, on
+On 2026-12-09, echo kept its existing release with an inline template, on
 source-controller v1.10.2 and helm-controller v1.7.2. A 0.2.6 candidate with
 a non-matching signer gave `SourceVerified=False` for three minutes while
 the verified 0.2.7 artifact, Helm revision 4 and both pods stayed unchanged;
-restoring the identity recovered verification. Repeat this when Flux
-changes: record echo's verified artifact digest and Helm revision, give it a
-candidate that cannot verify, check that nothing else changes, then restore.
+restoring the original pin and signer recovered verification. Repeat this
+when Flux changes: record echo's verified artifact digest and Helm revision,
+then try a candidate that cannot verify. Require `SourceVerified=False` for
+the candidate's generation on the generated OCIRepository, with the digest
+and revision unchanged and both pods healthy. Then restore the original
+chart reference and signer together, and confirm `SourceVerified=True` for
+the restored generation.
 
 ## Reconciliation ordering
 
