@@ -19,7 +19,6 @@
     "nodes": "folder_server",
     "local": "folder_download",
     "remote": "folder_connection",
-    "actions-runner-system": "folder_github",
     "cert-manager": "folder_security",
     "default": "folder_app",
     "external-secrets": "folder_security",
