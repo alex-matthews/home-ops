@@ -7,7 +7,8 @@ name: Chart Verify
 # Signatures is advisory: check keyless Cosign identities at tag pins, discover
 # material on unsigned sources, and skip other exclusions. Fixtures exercises
 # the Coverage, discovery and inventory scripts offline; it does not test live
-# Cosign. A source is the inline chart template of a helmrelease.yaml.
+# Cosign. A source is the inline chart template of a helmrelease.yaml;
+# Signatures skips a release whose template is unchanged from the base.
 on:
   pull_request:
     branches:
@@ -55,14 +56,25 @@ jobs:
       - name: Verify changed sources at their pinned tag
         if: ${{ steps.changed-files.outputs.changed_files != '[]' }}
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CHANGED_FILES: ${{ steps.changed-files.outputs.changed_files }}
         run: |
           failed=0
+          git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"
           for file in $(jq -r '.[]' <<< "$CHANGED_FILES"); do
             [ -f "$file" ] || continue
             # The source is the HelmRelease's inline OCIRepository chart template.
             chart_kind="$(mise exec -- yq -r '.spec.chart.kind // ""' "$file")"
             [ "$chart_kind" = OCIRepository ] || continue
+            # Skip a release whose chart template is unchanged from the base,
+            # such as a values or image update. A new file, or one the base
+            # cannot parse, is still checked.
+            if base_file="$(git show "$BASE_SHA:$file" 2> /dev/null)" &&
+              [ "$(mise exec -- yq -o=json -I=0 '.spec.chart' - <<< "$base_file")" = \
+                "$(mise exec -- yq -o=json -I=0 '.spec.chart' "$file")" ]; then
+              echo "::notice file=$file::chart template unchanged from the base; signing check skipped"
+              continue
+            fi
             provider="$(mise exec -- yq -r '.spec.chart.spec.verify.provider // ""' "$file")"
             : > findings.md
             : > errors.md
