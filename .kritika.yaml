@@ -19,8 +19,8 @@ rules:
     rule: >-
       The ceph-csi-drivers chart in kubernetes/apps/rook-ceph/ceph-csi-drivers
       must stay compatible with the ceph-csi-operator bundled by the
-      rook-ceph chart that
-      kubernetes/apps/rook-ceph/rook-ceph/app/ocirepository.yaml pins. For a
+      rook-ceph chart that kubernetes/apps/rook-ceph/rook-ceph/app pins, in
+      ocirepository.yaml or in helmrelease.yaml's inline chart template. For a
       change to either version, read the rook-ceph chart's Chart.yaml
       dependencies at that tag and report any gap between the bundled
       operator's version and the ceph-csi-drivers version.

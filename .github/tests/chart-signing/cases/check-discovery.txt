@@ -368,3 +368,40 @@ ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:ababababababab
 --- findings
 --- errors
 - `registry.example.test/charts/demo:1.2.3`: legacy .sig tag: Error response from registry: HEAD: response status code 429: toomanyrequests: retry later (`ocirepository.yaml`)
+=== d24-inline-unsigned
+--- inline
+@fixtures/inline-unsigned.yaml
+--- response discover.json
+{"referrers":[]}
+--- responses
+oras|resolve registry.example.test/charts/demo:1.2.3|0|sha256:abababababababababababababababababababababababababababababababab|
+oras|manifest fetch --descriptor registry.example.test/charts/demo:sha256-abababababababababababababababababababababababababababababababab.sig|1||Error response from registry: failed to find chart.sig: not found
+oras|manifest fetch --descriptor registry.example.test/charts/demo:sha256-abababababababababababababababababababababababababababababababab.att|1||Error response from registry: failed to find chart.att: not found
+oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
+--- results
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	unsigned	no signing-related or unknown material discovered
+--- findings
+--- errors
+=== d25-inline-verified-skipped
+--- inline
+@fixtures/inline-verified.yaml
+--- responses
+--- results
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	-	skipped	verify block present; discovery not applicable
+--- findings
+--- errors
+=== d26-chartref-release-is-not-a-source
+--- inline
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: demo
+  interval: 1h
+--- responses
+--- results
+--- findings
+--- errors

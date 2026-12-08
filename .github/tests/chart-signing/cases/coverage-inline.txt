@@ -1,0 +1,185 @@
+=== v30-moved-inline-unchanged
+--- base .keep
+--- base kubernetes/apps/demo/app/ocirepository.yaml
+@fixtures/verified.yaml
+--- declared
+false
+--- exit
+0
+--- expected
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+@fixtures/inline-verified.yaml
+=== v31-moved-inline-verify-dropped
+--- base .keep
+--- base kubernetes/apps/demo/app/ocirepository.yaml
+@fixtures/verified.yaml
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::verify block removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+@fixtures/inline-unsigned.yaml
+=== v32-moved-inline-identity-changed
+--- base .keep
+--- base kubernetes/apps/demo/app/ocirepository.yaml
+@fixtures/verified.yaml
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::verify identity changed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        tag: 1.2.3
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token.actions.githubusercontent.com$"
+            subject: "^https://github\\.com/example/.*$"
+  interval: 1h
+=== v33-inline-undeclared
+--- base .keep
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        tag: 1.2.3
+  interval: 1h
+=== v34-inline-reason-on-the-release-is-not-a-declaration
+--- base .keep
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+  annotations:
+    home-ops/chart-verify-exclusion-reason: unsigned
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        tag: 1.2.3
+  interval: 1h
+=== v35-inline-new-source-with-reason
+--- base .keep
+--- declared
+false
+--- exit
+0
+--- expected
+new source without a verify block, declared unsigned: kubernetes/apps/demo/app/helmrelease.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+@fixtures/inline-unsigned.yaml
+=== v36-inline-wrong-filename
+--- base .keep
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/release.yaml::HelmRelease demo with an inline chart template must live in a file named helmrelease.yaml so the chart checks see it
+new source with a verify block: kubernetes/apps/demo/app/release.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/release.yaml
+@fixtures/inline-verified.yaml
+=== v37-both-shapes-for-one-source
+--- base .keep
+--- base kubernetes/apps/demo/app/ocirepository.yaml
+@fixtures/verified.yaml
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo at oci://registry.example.test/charts/demo is declared more than once; every source needs its own name and URL
+::error file=kubernetes/apps/demo/app/ocirepository.yaml::demo at oci://registry.example.test/charts/demo is declared more than once; every source needs its own name and URL
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+@fixtures/inline-verified.yaml
+--- head kubernetes/apps/demo/app/ocirepository.yaml
+@fixtures/verified.yaml
+=== v38-chartref-release-is-not-a-source
+--- base .keep
+--- declared
+false
+--- exit
+0
+--- expected
+new source with a verify block: kubernetes/apps/demo/app/ocirepository.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: demo
+  interval: 1h
+--- head kubernetes/apps/demo/app/ocirepository.yaml
+@fixtures/verified.yaml
+=== v39-inline-verified-source-removed
+--- base .keep
+--- base kubernetes/apps/demo/app/helmrelease.yaml
+@fixtures/inline-verified.yaml
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::verified source removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
+--- head .keep
+=== v40-moved-back-out-unchanged
+--- base .keep
+--- base kubernetes/apps/demo/app/helmrelease.yaml
+@fixtures/inline-verified.yaml
+--- declared
+false
+--- exit
+0
+--- expected
+--- head .keep
+--- head kubernetes/apps/demo/app/ocirepository.yaml
+@fixtures/verified.yaml

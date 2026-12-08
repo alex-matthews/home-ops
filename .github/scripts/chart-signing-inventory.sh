@@ -3,6 +3,8 @@
 #
 # Derive exclusions, discovery coverage and pinned signing subjects from the
 # manifests. "Verified" means configured verification, not a live signature check.
+# A source is an ocirepository.yaml or a helmrelease.yaml with an inline chart
+# template; chart-signing-source.yq reads both, and skips other HelmReleases.
 #
 # usage: chart-signing-inventory.sh [--tsv]
 set -euo pipefail
@@ -15,9 +17,10 @@ tool() {
   if [ -n "${CHART_SIGNING_TOOLS:-}" ]; then "$CHART_SIGNING_TOOLS/$1" "${@:2}"; else mise exec -- "$@"; fi
 }
 
-rows="$(for file in $(find kubernetes -name ocirepository.yaml | sort); do
-  tool yq -o=json -I=0 "[\"$file\", .spec.url, (.spec.ref.tag // .spec.ref.digest // \"\"), (.spec.verify != null), (.metadata.annotations[\"$ANNOTATION_REASON\"] // \"undeclared\"), ([.spec.verify.matchOIDCIdentity[]?.subject] | join(\" \")), (.spec.verify.provider == \"cosign\" and ([.spec.verify.matchOIDCIdentity[]? | select(.issuer == strenv(MIRROR_ISSUER) and .subject == strenv(MIRROR_SUBJECT))] | length > 0))] | @tsv" -r "$file"
-done | awk -F'\t' 'BEGIN { OFS = "\t" } { if ($4 == "true") print $1, $2, $3, "verified", $6, ($7 == "true" ? "mirror custody" : ""); else print $1, $2, $3, $5, "", "" }')"
+SOURCE="$(cat "$(dirname "$0")/chart-signing-source.yq")"
+rows="$(for file in $(find kubernetes \( -name ocirepository.yaml -o -name helmrelease.yaml \) | sort); do
+  tool yq -o=json -I=0 "($SOURCE) | [\"$file\", .spec.url, (.spec.ref.tag // .spec.ref.digest // \"\"), (.spec.verify != null), (.metadata.annotations[\"$ANNOTATION_REASON\"] // \"undeclared\"), ([.spec.verify.matchOIDCIdentity[]?.subject] | join(\" \")), (.spec.verify.provider == \"cosign\" and ([.spec.verify.matchOIDCIdentity[]? | select(.issuer == strenv(MIRROR_ISSUER) and .subject == strenv(MIRROR_SUBJECT))] | length > 0))] | @tsv" -r "$file"
+done | awk -F'\t' 'BEGIN { OFS = "\t" } $1 == "" { next } { if ($4 == "true") print $1, $2, $3, "verified", $6, ($7 == "true" ? "mirror custody" : ""); else print $1, $2, $3, $5, "", "" }')"
 
 if [ "${1:-}" = "--tsv" ]; then printf '%s\n' "$rows"; exit 0; fi
 

@@ -2,9 +2,10 @@
 # Runs the cases in .github/tests/chart-signing/cases/*.txt offline (#2145).
 #
 # Each case starts with "=== NAME"; each section starts with "--- SECTION".
-# Discovery sections: manifest, responses, results, findings, errors,
-# response FILE (tool stdout). Coverage sections: base PATH, head PATH,
-# expected, exit, declared (defaults to false), head-ref (optional override).
+# Discovery sections: manifest or inline (a helmrelease.yaml), responses,
+# results, findings, errors, response FILE (tool stdout). Coverage sections:
+# base PATH, head PATH, expected, exit, declared (defaults to false),
+# head-ref (optional override).
 # Section bodies are literal, including blank lines; an empty body is an
 # empty file. A body containing only @fixtures/NAME.yaml copies that literal
 # manifest unchanged. Expected outputs stay inline in each case.
@@ -48,6 +49,7 @@ materialise() { # case-file name destination
   while IFS=$'\t' read -r number section; do
     case "$section" in
       manifest) path=ocirepository.yaml ;;
+      inline) path=helmrelease.yaml ;;
       responses) path=responses.psv ;;
       results) path=results.tsv ;;
       findings) path=findings.md ;;
@@ -115,9 +117,10 @@ for name in "${cases[@]}"; do
     [ "$code" = "$(cat "$case/expected.exit")" ] || { echo "  exit $code, expected $(cat "$case/expected.exit")"; ok=0; }
   else
     : > "$work/findings.md"; : > "$work/errors.md"
+    manifest=ocirepository.yaml; [ -f "$case/helmrelease.yaml" ] && manifest=helmrelease.yaml
     set +e
     (cd "$case" && CASE_DIR="$case" CHART_SIGNING_TOOLS="$here/bin" \
-      FINDINGS_OUT="$work/findings.md" ERRORS_OUT="$work/errors.md" "$check" ocirepository.yaml > "$work/results.tsv" 2> "$work/stderr"); code=$?
+      FINDINGS_OUT="$work/findings.md" ERRORS_OUT="$work/errors.md" "$check" "$manifest" > "$work/results.tsv" 2> "$work/stderr"); code=$?
     set -e
     [ "$code" = 0 ] || { echo "  script exited $code:"; sed 's/^/    /' "$work/stderr"; ok=0; }
     diff_or_fail "$case/results.tsv" "$work/results.tsv" results.tsv || ok=0

@@ -1,0 +1,12 @@
+# A chart source in either shape, as one OCIRepository-shaped document
+# (docs/policy/decisions.md#chart-exclusions-and-coverage). A standalone
+# OCIRepository passes through. A HelmRelease whose chart template is an
+# inline OCIRepository yields its name, the template's annotations and the
+# template's spec, and keeps kind HelmRelease so a caller can tell the two
+# apart. Every other document, a chartRef HelmRelease included, yields nothing.
+select(.kind == "OCIRepository"),
+(select(.kind == "HelmRelease" and .spec.chart.kind == "OCIRepository") | {
+  "kind": .kind,
+  "metadata": {"name": .metadata.name, "annotations": .spec.chart.metadata.annotations},
+  "spec": .spec.chart.spec
+})

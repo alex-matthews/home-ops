@@ -45,7 +45,7 @@ Never loosen trust to clear failure.
 
 ## Chart exclusions and coverage
 
-Decided 2026-08-07.
+Decided 2026-08-07, amended 2026-12-09.
 
 Excluded manifests declare `unsigned` (no material found), `keyed-unpinned`
 (keyed material exists but no trusted key adopted), `verifier-gap` (known
@@ -55,14 +55,23 @@ exclusion inventory is not maintained here: the
 [inventory script](../../.github/scripts/chart-signing-inventory.sh) derives
 it from the manifests.
 
+A source has one of two shapes while the tree moves from the first to the
+second, which onedr0p's apps use: an OCIRepository, the sole YAML document
+in its `ocirepository.yaml`; or a HelmRelease whose chart template has
+`kind: OCIRepository`, the sole document in its `helmrelease.yaml`. The
+template's `spec` carries the verify block and its `metadata.annotations`
+the reason; an annotation on the HelmRelease itself declares nothing. One
+[reader](../../.github/scripts/chart-signing-source.yq) gives every chart
+check both shapes.
+
 The [coverage script](../../.github/scripts/chart-signing-coverage.sh),
 run by the required Coverage job of
 [Chart Verify](../../.github/workflows/chart-verify.yaml), enforces the rule:
-each OCIRepository is the sole YAML document in its `ocirepository.yaml`, with
-a unique name/URL pair and exactly one verify block or exclusion, and it
-guards the [trust changes](#chart-trust) that need `verify/declared`; an
-exclusion does not bypass this. Coverage proves declarations, not their
-truth.
+each source has a unique name/URL pair and exactly one verify block or
+exclusion, and it guards the [trust changes](#chart-trust) that need
+`verify/declared`; an exclusion does not bypass this. A source that changes
+shape keeps its name and URL, so its verify block is compared rather than
+counted as removed. Coverage proves declarations, not their truth.
 
 On a failure, inspect verification/readiness conditions, artifact, revision
 and generation. A failed verification prevents replacement; a missing
@@ -74,9 +83,11 @@ deployed verifier when Flux changes.
 The intended failure boundary is a frozen chart update with an existing
 healthy release preserved. If verification discards a stored artifact,
 degrades a release or blocks unrelated reconciliation, stop extending the
-policy and investigate. Image admission, digest inventories and provenance
-layers need separate decisions; this mechanism adds no operator, CRD or
-admission surface.
+policy and investigate. For the second shape the boundary is unproven on
+the deployed verifier: echo is the trial, and no other source moves until
+a failed verification there freezes the chart and keeps the release. Image
+admission, digest inventories and provenance layers need separate
+decisions; this mechanism adds no operator, CRD or admission surface.
 
 ## Reconciliation ordering
 

@@ -35,7 +35,9 @@ jobs:
         id: changed-files
         uses: bjw-s-labs/action-changed-files@147be9638332cf68fd60714a610509d7a9360d60 # v0.7.0
         with:
-          patterns: kubernetes/**/ocirepository.yaml
+          patterns: |
+            kubernetes/**/ocirepository.yaml
+            kubernetes/**/helmrelease.yaml
 
       - name: Checkout
         if: ${{ steps.changed-files.outputs.changed_files != '[]' }}
@@ -59,7 +61,11 @@ jobs:
           failed=0
           for file in $(jq -r '.[]' <<< "$CHANGED_FILES"); do
             [ -f "$file" ] || continue
-            provider="$(mise exec -- yq -r '.spec.verify.provider // ""' "$file")"
+            # One shape for both kinds of source; a HelmRelease that names its
+            # chart by chartRef yields nothing and is not a source.
+            mise exec -- yq --from-file .github/scripts/chart-signing-source.yq "$file" > source.yaml
+            [ -s source.yaml ] || continue
+            provider="$(mise exec -- yq -r '.spec.verify.provider // ""' source.yaml)"
             : > findings.md
             : > errors.md
             if [ -z "$provider" ]; then
@@ -78,8 +84,8 @@ jobs:
               echo "::warning file=$file::verify provider '$provider' is not checked here"
               continue
             fi
-            url="$(mise exec -- yq -r '.spec.url' "$file" | sed 's#^oci://##')"
-            tag="$(mise exec -- yq -r '.spec.ref.tag // ""' "$file")"
+            url="$(mise exec -- yq -r '.spec.url' source.yaml | sed 's#^oci://##')"
+            tag="$(mise exec -- yq -r '.spec.ref.tag // ""' source.yaml)"
             if [ -z "$tag" ]; then
               echo "::warning file=$file::no spec.ref.tag; only tag pins are checked"
               continue
@@ -91,11 +97,11 @@ jobs:
             if [ "$url" = ghcr.io/external-secrets/charts/external-secrets ]; then
               format_args=(--new-bundle-format=false)
             fi
-            count="$(mise exec -- yq -r '.spec.verify.matchOIDCIdentity | length' "$file")"
+            count="$(mise exec -- yq -r '.spec.verify.matchOIDCIdentity | length' source.yaml)"
             ok=0
             for i in $(seq 0 $((count - 1))); do
-              issuer="$(mise exec -- yq -r ".spec.verify.matchOIDCIdentity[$i].issuer" "$file")"
-              subject="$(mise exec -- yq -r ".spec.verify.matchOIDCIdentity[$i].subject" "$file")"
+              issuer="$(mise exec -- yq -r ".spec.verify.matchOIDCIdentity[$i].issuer" source.yaml)"
+              subject="$(mise exec -- yq -r ".spec.verify.matchOIDCIdentity[$i].subject" source.yaml)"
               if mise exec -- cosign verify "${format_args[@]}" \
                   --certificate-oidc-issuer-regexp "$issuer" \
                   --certificate-identity-regexp "$subject" \
@@ -147,7 +153,7 @@ jobs:
         uses: bjw-s-labs/action-changed-files@147be9638332cf68fd60714a610509d7a9360d60 # v0.7.0
         with:
           patterns: |
-            .github/scripts/chart-signing-*.sh
+            .github/scripts/chart-signing-*
             .github/workflows/chart-*.yaml
             .github/tests/chart-signing/**
 

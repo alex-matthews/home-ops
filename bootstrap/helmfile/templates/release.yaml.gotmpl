@@ -1,4 +1,9 @@
 {{- $app := index .Release.Labels "app" | default .Release.Name -}}
-{{- $oci := fromYaml (readFile (printf "../../kubernetes/apps/%s/%s/app/ocirepository.yaml" .Release.Namespace $app)) -}}
-chart: {{ $oci.spec.url }}
-version: {{ $oci.spec.ref.tag }}
+{{- $dir := printf "../../kubernetes/apps/%s/%s/app" .Release.Namespace $app -}}
+{{- /* The HelmRelease's inline chart template, or the ocirepository.yaml beside it */ -}}
+{{- $chart := dig "spec" "chart" "spec" (dict) (fromYaml (readFile (printf "%s/helmrelease.yaml" $dir))) -}}
+{{- if not (hasKey $chart "url") -}}
+{{- $chart = (fromYaml (readFile (printf "%s/ocirepository.yaml" $dir))).spec -}}
+{{- end -}}
+chart: {{ $chart.url }}
+version: {{ $chart.ref.tag }}

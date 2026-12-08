@@ -48,7 +48,8 @@ read every intermediate release, breaking changes land in the middle.
   names the commit it was built from (on `ghcr.io/home-operations/*`
   images, a `home-operations/containers` commit), to compare with the
   release reviewed here.
-- A chart's source is the app's `OCIRepository` (`ocirepository.yaml`): its
+- A chart's source is the app's `OCIRepository`, in `ocirepository.yaml` or
+  as the inline chart template (`spec.chart.spec`) of `helmrelease.yaml`: its
   `url` is the registry path and `ref.tag` the version. A path under an
   owner (`oci://<registry>/<owner>/...`) is that owner's chart on GitHub,
   where `Chart.yaml`'s `sources` or `home` confirms the repository;
