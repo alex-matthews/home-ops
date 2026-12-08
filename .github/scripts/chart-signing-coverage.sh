@@ -49,12 +49,22 @@ sources() {
   fi
   rm -rf "$dir"
 }
-blank() {
+# decode_reason ENCODED sets REASON exactly: the trailing x keeps any trailing
+# newline, which command substitution would otherwise strip.
+decode_reason() {
   local value
-  value="$(printf '%s' "$1" | base64 --decode)" || die "could not decode an exclusion reason"
-  [ "$value" = - ] && printf '' || printf '%s' "$value"
+  value="$(printf '%s' "$1" | base64 --decode && printf x)" || die "could not decode an exclusion reason"
+  value="${value%x}"
+  if [ "$value" = - ]; then REASON=""; else REASON="$value"; fi
 }
-in_list() { grep -Fqx -- "$1" <<< "${2// /$'\n'}"; }
+# shown VALUE prints a reason on one line, with tabs and newlines escaped.
+shown() { local v=${1//$'\n'/\\n}; printf '%s' "${v//$'\t'/\\t}"; }
+# in_list VALUE LIST: exact match against one space-separated word.
+in_list() {
+  local item
+  for item in $2; do [ "$1" = "$item" ] && return 0; done
+  return 1
+}
 
 head_sources="$(sources "$HEAD")" || exit 2
 base_sources="$(sources "$BASE")" || exit 2
@@ -69,7 +79,8 @@ done <<< "$standalone"
 # Whole-tree rules.
 while IFS=$'\t' read -r path name url reason verify documents _; do
   [ -n "$path" ] || continue
-  reason="$(blank "$reason")"
+  decode_reason "$reason"
+  reason=$REASON
   [ "$(basename "$path")" = helmrelease.yaml ] || err "$path" "HelmRelease $name must live in a file named helmrelease.yaml so the chart checks see it"
   [ "$documents" = 1 ] || err "$path" "HelmRelease $name must be the only YAML document in its file"
   [ -n "$name" ] && [ -n "$url" ] || err "$path" "HelmRelease has no name or no chart URL"
@@ -82,7 +93,7 @@ while IFS=$'\t' read -r path name url reason verify documents _; do
     err "$path" "$name has no verify block and no $ANNOTATION_REASON; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: ${REASONS// /, }"
   fi
   if [ -n "$reason" ] && ! in_list "$reason" "$REASONS"; then
-    err "$path" "$name declares the unknown exclusion reason '$reason'; valid values: ${REASONS// /, }"
+    err "$path" "$name declares the unknown exclusion reason '$(shown "$reason")'; valid values: ${REASONS// /, }"
   fi
 done <<< "$head_sources"
 
@@ -106,10 +117,11 @@ guard() {
 matched_base=""
 while IFS=$'\t' read -r path name url reason after _; do
   [ -n "$path" ] || continue
-  reason="$(blank "$reason")"
+  decode_reason "$reason"
+  reason=$REASON
   before="$(find_base "$name" "$url" "$path")"
   if [ "$before" = ABSENT ]; then
-    if [ "$after" = "$EMPTY_VERIFY" ]; then echo "new source without a verify block, declared ${reason:-none}: $path"; else echo "new source with a verify block: $path"; fi
+    if [ "$after" = "$EMPTY_VERIFY" ]; then echo "new source without a verify block, declared $(shown "${reason:-none}"): $path"; else echo "new source with a verify block: $path"; fi
     continue
   fi
   matched_base+="${before%%$'\t'*}"$'\n'

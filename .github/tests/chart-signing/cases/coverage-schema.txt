@@ -345,8 +345,8 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason 'unsigned	broken'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
-new source without a verify block, declared unsigned	broken: kubernetes/apps/demo/app/helmrelease.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason 'unsigned\tbroken'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared unsigned\tbroken: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
@@ -360,6 +360,60 @@ spec:
     metadata:
       annotations:
         home-ops/chart-verify-exclusion-reason: "unsigned\tbroken"
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
+=== v33-reason-with-an-embedded-newline
+--- base .keep
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason 'unsigned\nbroken'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared unsigned\nbroken: kubernetes/apps/demo/app/helmrelease.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: "unsigned\nbroken"
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
+=== v34-reason-with-a-trailing-newline
+--- base .keep
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason 'unsigned\n'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared unsigned\n: kubernetes/apps/demo/app/helmrelease.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: "unsigned\n"
     spec:
       ref:
         tag: 1.2.3
