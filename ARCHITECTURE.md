@@ -119,6 +119,10 @@ everything else advises or alarms.
 - **Konflate**, hosted in the cluster, renders the pull request and posts the
   rendered diff. It is the pull request's render evidence, subject to
   completeness checks, and does not cover machine configuration or tooling.
+  It also asks the registry for each image the pull request newly references
+  and blocks one the registry reports missing. An image it cannot confirm,
+  through an authentication or network error, stays unverified, and nothing
+  checks that a node can pull it.
 - **Chart Verify** has three jobs. Coverage, offline, enforces one verify
   block or exclusion per chart source and guards removals and identity
   changes; it proves declarations, not their truth. Signatures advises: it
