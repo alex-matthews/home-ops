@@ -345,8 +345,8 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason 'unsigned\tbroken'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
-new source without a verify block, declared unsigned\tbroken: kubernetes/apps/demo/app/helmrelease.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
+new source without a verify block, declared unsigned?broken: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
@@ -372,8 +372,8 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason 'unsigned\nbroken'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
-new source without a verify block, declared unsigned\nbroken: kubernetes/apps/demo/app/helmrelease.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
+new source without a verify block, declared unsigned?broken: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
@@ -399,8 +399,8 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason 'unsigned\n'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
-new source without a verify block, declared unsigned\n: kubernetes/apps/demo/app/helmrelease.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
+new source without a verify block, declared unsigned?: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
@@ -418,4 +418,55 @@ spec:
       ref:
         tag: 1.2.3
       url: oci://registry.example.test/charts/demo
+  interval: 1h
+=== v35-reason-with-a-nul
+--- base .keep
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
+new source without a verify block, declared unsigned?: kubernetes/apps/demo/app/helmrelease.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: "unsigned\0"
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
+=== v36-url-with-a-tab
+--- base .keep
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
+new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      ref:
+        tag: 1.2.3
+      url: "oci://registry.example.test/charts/demo\tx"
   interval: 1h

@@ -31,11 +31,13 @@ for ref in "$BASE" "$HEAD"; do
   git rev-parse --verify --quiet "$ref^{tree}" > /dev/null || die "ref '$ref' cannot be read"
 done
 
-# sources REF -> TSV: path, name, URL, encoded reason, encoded verify block, document count, kind.
-# kind is HelmRelease for a source and OCIRepository for a standalone one.
-# Parse every YAML document: textual kind searches miss valid quoted/escaped
-# spellings. Use "-" for absent reasons because Bash collapses empty tab fields;
-# encode reasons so a tab or newline in one cannot shift the fields.
+# sources REF -> TSV: path, name, URL, reason, encoded verify block, document
+# count, kind, control. kind is HelmRelease for a source and OCIRepository for a
+# standalone one. Parse every YAML document: textual kind searches miss valid
+# quoted/escaped spellings. Use "-" for absent reasons because Bash collapses
+# empty tab fields. Control characters in the path, name, URL or reason are
+# replaced with "?" so they cannot shift fields, and control is "true" so the
+# source is rejected.
 sources() {
   local ref=$1 dir path
   # A tree without kubernetes/ has no sources; git archive would refuse the pathspec.
@@ -45,20 +47,11 @@ sources() {
   local -a files=()
   while IFS= read -r path; do files+=("$path"); done < <(cd "$dir" && find kubernetes \( -name '*.yaml' -o -name '*.yml' \) -type f | sort)
   if [ "${#files[@]}" -gt 0 ]; then
-    (cd "$dir" && tool yq ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\" or (.kind == \"HelmRelease\" and .spec.chart.kind == \"OCIRepository\")) | [\$path, (.metadata.name // \"\"), (.spec.chart.spec.url // \"\"), ((.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\") | @base64), ((.spec.chart.spec.verify // \"\") | tojson | @base64), (\$docs | length), .kind] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
+    (cd "$dir" && tool yq ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\" or (.kind == \"HelmRelease\" and .spec.chart.kind == \"OCIRepository\")) | [(\$path | sub(\"[[:cntrl:]]\"; \"?\")), ((.metadata.name // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.url // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.verify // \"\") | tojson | @base64), (\$docs | length), .kind, ([\$path, (.metadata.name // \"\"), (.spec.chart.spec.url // \"\"), (.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\")] | join(\"\") | test(\"[[:cntrl:]]\") | tostring)] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
   fi
   rm -rf "$dir"
 }
-# decode_reason ENCODED sets REASON exactly: the trailing x keeps any trailing
-# newline, which command substitution would otherwise strip.
-decode_reason() {
-  local value
-  value="$(printf '%s' "$1" | base64 --decode && printf x)" || die "could not decode an exclusion reason"
-  value="${value%x}"
-  if [ "$value" = - ]; then REASON=""; else REASON="$value"; fi
-}
-# shown VALUE prints a reason on one line, with tabs and newlines escaped.
-shown() { local v=${1//$'\n'/\\n}; printf '%s' "${v//$'\t'/\\t}"; }
+blank() { [ "$1" = - ] && printf '' || printf '%s' "$1"; }
 # in_list VALUE LIST: exact match against one space-separated word.
 in_list() {
   local item
@@ -77,10 +70,13 @@ while IFS=$'\t' read -r path name _; do
 done <<< "$standalone"
 
 # Whole-tree rules.
-while IFS=$'\t' read -r path name url reason verify documents _; do
+while IFS=$'\t' read -r path name url reason verify documents _ control; do
   [ -n "$path" ] || continue
-  decode_reason "$reason"
-  reason=$REASON
+  if [ "$control" = true ]; then
+    err "$path" "HelmRelease $name has a control character (shown as ?) in its path, name, chart URL or $ANNOTATION_REASON; remove it"
+    continue
+  fi
+  reason="$(blank "$reason")"
   [ "$(basename "$path")" = helmrelease.yaml ] || err "$path" "HelmRelease $name must live in a file named helmrelease.yaml so the chart checks see it"
   [ "$documents" = 1 ] || err "$path" "HelmRelease $name must be the only YAML document in its file"
   [ -n "$name" ] && [ -n "$url" ] || err "$path" "HelmRelease has no name or no chart URL"
@@ -93,7 +89,7 @@ while IFS=$'\t' read -r path name url reason verify documents _; do
     err "$path" "$name has no verify block and no $ANNOTATION_REASON; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: ${REASONS// /, }"
   fi
   if [ -n "$reason" ] && ! in_list "$reason" "$REASONS"; then
-    err "$path" "$name declares the unknown exclusion reason '$(shown "$reason")'; valid values: ${REASONS// /, }"
+    err "$path" "$name declares the unknown exclusion reason '$reason'; valid values: ${REASONS// /, }"
   fi
 done <<< "$head_sources"
 
@@ -117,11 +113,10 @@ guard() {
 matched_base=""
 while IFS=$'\t' read -r path name url reason after _; do
   [ -n "$path" ] || continue
-  decode_reason "$reason"
-  reason=$REASON
+  reason="$(blank "$reason")"
   before="$(find_base "$name" "$url" "$path")"
   if [ "$before" = ABSENT ]; then
-    if [ "$after" = "$EMPTY_VERIFY" ]; then echo "new source without a verify block, declared $(shown "${reason:-none}"): $path"; else echo "new source with a verify block: $path"; fi
+    if [ "$after" = "$EMPTY_VERIFY" ]; then echo "new source without a verify block, declared ${reason:-none}: $path"; else echo "new source with a verify block: $path"; fi
     continue
   fi
   matched_base+="${before%%$'\t'*}"$'\n'
