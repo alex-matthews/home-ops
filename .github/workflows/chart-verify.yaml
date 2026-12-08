@@ -61,7 +61,8 @@ jobs:
           for file in $(jq -r '.[]' <<< "$CHANGED_FILES"); do
             [ -f "$file" ] || continue
             # The source is the HelmRelease's inline OCIRepository chart template.
-            [ "$(mise exec -- yq -r '.spec.chart.kind // ""' "$file")" = OCIRepository ] || continue
+            chart_kind="$(mise exec -- yq -r '.spec.chart.kind // ""' "$file")"
+            [ "$chart_kind" = OCIRepository ] || continue
             provider="$(mise exec -- yq -r '.spec.chart.spec.verify.provider // ""' "$file")"
             : > findings.md
             : > errors.md

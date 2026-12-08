@@ -31,10 +31,11 @@ for ref in "$BASE" "$HEAD"; do
   git rev-parse --verify --quiet "$ref^{tree}" > /dev/null || die "ref '$ref' cannot be read"
 done
 
-# sources REF -> TSV: path, name, URL, reason, encoded verify block, document count, kind.
+# sources REF -> TSV: path, name, URL, encoded reason, encoded verify block, document count, kind.
 # kind is HelmRelease for a source and OCIRepository for a standalone one.
 # Parse every YAML document: textual kind searches miss valid quoted/escaped
-# spellings. Use "-" for absent reasons because Bash collapses empty tab fields.
+# spellings. Use "-" for absent reasons because Bash collapses empty tab fields;
+# encode reasons so a tab or newline in one cannot shift the fields.
 sources() {
   local ref=$1 dir path
   # A tree without kubernetes/ has no sources; git archive would refuse the pathspec.
@@ -44,11 +45,15 @@ sources() {
   local -a files=()
   while IFS= read -r path; do files+=("$path"); done < <(cd "$dir" && find kubernetes \( -name '*.yaml' -o -name '*.yml' \) -type f | sort)
   if [ "${#files[@]}" -gt 0 ]; then
-    (cd "$dir" && tool yq ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\" or (.kind == \"HelmRelease\" and .spec.chart.kind == \"OCIRepository\")) | [\$path, (.metadata.name // \"\"), (.spec.chart.spec.url // \"\"), (.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\"), ((.spec.chart.spec.verify // \"\") | tojson | @base64), (\$docs | length), .kind] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
+    (cd "$dir" && tool yq ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\" or (.kind == \"HelmRelease\" and .spec.chart.kind == \"OCIRepository\")) | [\$path, (.metadata.name // \"\"), (.spec.chart.spec.url // \"\"), ((.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\") | @base64), ((.spec.chart.spec.verify // \"\") | tojson | @base64), (\$docs | length), .kind] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
   fi
   rm -rf "$dir"
 }
-blank() { [ "$1" = - ] && printf '' || printf '%s' "$1"; }
+blank() {
+  local value
+  value="$(printf '%s' "$1" | base64 --decode)" || die "could not decode an exclusion reason"
+  [ "$value" = - ] && printf '' || printf '%s' "$value"
+}
 in_list() { grep -Fqx -- "$1" <<< "${2// /$'\n'}"; }
 
 head_sources="$(sources "$HEAD")" || exit 2

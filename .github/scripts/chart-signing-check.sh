@@ -43,7 +43,8 @@ lookup() {
 
 for file in "$@"; do
   [ -f "$file" ] || { printf -- '- %s: not a file\n' "$file" >> "$ERRORS_OUT"; continue; }
-  [ "$(tool yq -r '.spec.chart.kind // ""' "$file")" = OCIRepository ] || continue
+  chart_kind="$(tool yq -r '.spec.chart.kind // ""' "$file")"
+  [ "$chart_kind" = OCIRepository ] || continue
   url="$(tool yq -r '.spec.chart.spec.url' "$file" | sed 's#^oci://##')"
   tag="$(tool yq -r '.spec.chart.spec.ref.tag // ""' "$file")"
   digest="$(tool yq -r '.spec.chart.spec.ref.digest // ""' "$file")"
