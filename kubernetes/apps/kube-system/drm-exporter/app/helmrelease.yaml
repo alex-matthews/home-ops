@@ -5,9 +5,17 @@ kind: HelmRelease
 metadata:
   name: drm-exporter
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: drm-exporter
+    spec:
+      url: oci://ghcr.io/home-operations/charts/drm-exporter
+      ref:
+        tag: 0.3.6
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
+            subject: "^https://github\\.com/home-operations/drm-exporter/\\.github/workflows/release\\.yaml@refs/tags/[0-9]+\\.[0-9]+\\.[0-9]+$"
   interval: 1h
   values:
     dra:

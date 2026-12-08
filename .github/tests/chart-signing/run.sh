@@ -5,15 +5,17 @@
 # Discovery sections: manifest, responses, results, findings, errors,
 # response FILE (tool stdout). Coverage sections: base PATH, head PATH,
 # expected, exit, declared (defaults to false), head-ref (optional override).
+# Inventory sections: tree PATH, inventory (the expected --tsv rows).
 # Section bodies are literal, including blank lines; an empty body is an
 # empty file. A body containing only @fixtures/NAME.yaml copies that literal
 # manifest unchanged. Expected outputs stay inline in each case.
 # Marker lines are reserved. Paths are relative to the corresponding tree.
 #
 # Coverage cases build two commits in a temporary repository to exercise
-# real git reads; yq also runs unchanged. Discovery output is compared
-# byte-for-byte; Coverage output is sorted, retaining duplicates. The ORAS
-# stand-in matches argument-string globs, not argument boundaries or call counts.
+# real git reads; yq also runs unchanged. Discovery and inventory output is
+# compared byte-for-byte; Coverage output is sorted, retaining duplicates.
+# The ORAS stand-in matches argument-string globs, not argument boundaries or
+# call counts.
 #
 # usage: .github/tests/chart-signing/run.sh [CASE...]
 # To update an expectation, edit its results/findings/errors or expected/exit
@@ -23,6 +25,7 @@ root="$(cd "$(dirname "$0")/../../.." && pwd)"
 here="$root/.github/tests/chart-signing"
 check="$root/.github/scripts/chart-signing-check.sh"
 coverage="$root/.github/scripts/chart-signing-coverage.sh"
+inventory="$root/.github/scripts/chart-signing-inventory.sh"
 failed=0; passed=0
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
@@ -47,16 +50,17 @@ materialise() { # case-file name destination
   ' "$source"
   while IFS=$'\t' read -r number section; do
     case "$section" in
-      manifest) path=ocirepository.yaml ;;
+      manifest) path=helmrelease.yaml ;;
       responses) path=responses.psv ;;
       results) path=results.tsv ;;
       findings) path=findings.md ;;
       errors) path=errors.md ;;
       expected) path=expected.txt ;;
       exit) path=expected.exit ;;
+      inventory) path=inventory.tsv ;;
       declared|head-ref) path="$section" ;;
       'response '*) path="${section#* }" ;;
-      'base '*|'head '*) path="${section%% *}/${section#* }" ;;
+      'base '*|'head '*|'tree '*) path="${section%% *}/${section#* }" ;;
       *) echo "unknown section: $section" >&2; return 1 ;;
     esac
     # Keep malformed fixture paths inside the temporary case directory.
@@ -113,11 +117,17 @@ for name in "${cases[@]}"; do
     sort "$work/out" > "$work/out.sorted"; sort "$case/expected.txt" > "$work/exp.sorted"
     diff_or_fail "$work/exp.sorted" "$work/out.sorted" output || ok=0
     [ "$code" = "$(cat "$case/expected.exit")" ] || { echo "  exit $code, expected $(cat "$case/expected.exit")"; ok=0; }
+  elif [ -d "$case/tree" ]; then
+    set +e
+    (cd "$case/tree" && CHART_SIGNING_TOOLS="$here/bin" "$inventory" --tsv > "$work/inventory.tsv" 2> "$work/stderr"); code=$?
+    set -e
+    [ "$code" = 0 ] || { echo "  script exited $code:"; sed 's/^/    /' "$work/stderr"; ok=0; }
+    diff_or_fail "$case/inventory.tsv" "$work/inventory.tsv" inventory.tsv || ok=0
   else
     : > "$work/findings.md"; : > "$work/errors.md"
     set +e
     (cd "$case" && CASE_DIR="$case" CHART_SIGNING_TOOLS="$here/bin" \
-      FINDINGS_OUT="$work/findings.md" ERRORS_OUT="$work/errors.md" "$check" ocirepository.yaml > "$work/results.tsv" 2> "$work/stderr"); code=$?
+      FINDINGS_OUT="$work/findings.md" ERRORS_OUT="$work/errors.md" "$check" helmrelease.yaml > "$work/results.tsv" 2> "$work/stderr"); code=$?
     set -e
     [ "$code" = 0 ] || { echo "  script exited $code:"; sed 's/^/    /' "$work/stderr"; ok=0; }
     diff_or_fail "$case/results.tsv" "$work/results.tsv" results.tsv || ok=0

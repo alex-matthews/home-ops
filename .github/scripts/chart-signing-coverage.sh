@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Chart verification coverage (docs/policy/decisions.md#chart-trust, #1967, #2145). Offline: git and yq only.
 #
-# Every OCIRepository needs a verify block or a valid exclusion reason, a
-# unique (name, URL) pair, and a single-document ocirepository.yaml file.
+# A chart source is a HelmRelease's inline OCIRepository chart template
+# (spec.chart). Every source needs a verify block or a valid exclusion reason
+# on the template, a unique (name, URL) pair, and a single-document
+# helmrelease.yaml file. A standalone OCIRepository is rejected: nothing here
+# would check it.
 # Compare verify blocks by (name, URL), falling back to path: an exclusion
 # annotation never authorizes removal or alteration without verify/declared.
 #
@@ -28,9 +31,13 @@ for ref in "$BASE" "$HEAD"; do
   git rev-parse --verify --quiet "$ref^{tree}" > /dev/null || die "ref '$ref' cannot be read"
 done
 
-# sources REF -> TSV: path, name, URL, reason, encoded verify block, document count.
-# Parse every YAML document: textual kind searches miss valid quoted/escaped
-# spellings. Use "-" for absent reasons because Bash collapses empty tab fields.
+# sources REF -> TSV: path, name, URL, reason, encoded verify block, document
+# count, kind, control. kind is HelmRelease for a source and OCIRepository for a
+# standalone one. Parse every YAML document: textual kind searches miss valid
+# quoted/escaped spellings. Use "-" for absent reasons because Bash collapses
+# empty tab fields. Control characters in the path, name, URL or reason are
+# replaced with "?" so they cannot shift fields, and control is "true" so the
+# source is rejected.
 sources() {
   local ref=$1 dir path
   # A tree without kubernetes/ has no sources; git archive would refuse the pathspec.
@@ -40,23 +47,39 @@ sources() {
   local -a files=()
   while IFS= read -r path; do files+=("$path"); done < <(cd "$dir" && find kubernetes \( -name '*.yaml' -o -name '*.yml' \) -type f | sort)
   if [ "${#files[@]}" -gt 0 ]; then
-    (cd "$dir" && tool yq ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\") | [\$path, (.metadata.name // \"\"), (.spec.url // \"\"), (.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\"), ((.spec.verify // \"\") | tojson | @base64), (\$docs | length)] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
+    (cd "$dir" && tool yq ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\" or (.kind == \"HelmRelease\" and .spec.chart.kind == \"OCIRepository\")) | [(\$path | sub(\"[[:cntrl:]]\"; \"?\")), ((.metadata.name // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.url // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.verify // \"\") | tojson | @base64), (\$docs | length), .kind, ([\$path, (.metadata.name // \"\"), (.spec.chart.spec.url // \"\"), (.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\")] | join(\"\") | test(\"[[:cntrl:]]\") | tostring)] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
   fi
   rm -rf "$dir"
 }
 blank() { [ "$1" = - ] && printf '' || printf '%s' "$1"; }
-in_list() { grep -Fqx -- "$1" <<< "${2// /$'\n'}"; }
+# in_list VALUE LIST: exact match against one space-separated word.
+in_list() {
+  local item
+  for item in $2; do [ "$1" = "$item" ] && return 0; done
+  return 1
+}
 
 head_sources="$(sources "$HEAD")" || exit 2
 base_sources="$(sources "$BASE")" || exit 2
+standalone="$(awk -F'\t' '$7 == "OCIRepository"' <<< "$head_sources")"
+head_sources="$(awk -F'\t' '$7 == "HelmRelease"' <<< "$head_sources")"
+base_sources="$(awk -F'\t' '$7 == "HelmRelease"' <<< "$base_sources")"
+while IFS=$'\t' read -r path name _; do
+  [ -n "$path" ] || continue
+  err "$path" "OCIRepository $name is a standalone chart source; declare the chart in its HelmRelease's inline template (spec.chart) so the chart checks see it"
+done <<< "$standalone"
 
 # Whole-tree rules.
-while IFS=$'\t' read -r path name url reason verify documents; do
+while IFS=$'\t' read -r path name url reason verify documents _ control; do
   [ -n "$path" ] || continue
+  if [ "$control" = true ]; then
+    err "$path" "HelmRelease $name has a control character (shown as ?) in its path, name, chart URL or $ANNOTATION_REASON; remove it"
+    continue
+  fi
   reason="$(blank "$reason")"
-  [ "$(basename "$path")" = ocirepository.yaml ] || err "$path" "OCIRepository $name must live in a file named ocirepository.yaml so the chart checks see it"
-  [ "$documents" = 1 ] || err "$path" "OCIRepository $name must be the only YAML document in its file"
-  [ -n "$name" ] && [ -n "$url" ] || err "$path" "OCIRepository has no name or no spec.url"
+  [ "$(basename "$path")" = helmrelease.yaml ] || err "$path" "HelmRelease $name must live in a file named helmrelease.yaml so the chart checks see it"
+  [ "$documents" = 1 ] || err "$path" "HelmRelease $name must be the only YAML document in its file"
+  [ -n "$name" ] && [ -n "$url" ] || err "$path" "HelmRelease has no name or no chart URL"
   if [ "$(printf '%s\n' "$head_sources" | awk -F'\t' -v n="$name" -v u="$url" '$2 == n && $3 == u' | wc -l)" -gt 1 ]; then
     err "$path" "$name at $url is declared more than once; every source needs its own name and URL"
   fi

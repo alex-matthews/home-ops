@@ -6,7 +6,9 @@ name: Chart Verify
 # It runs on every PR so it can become required without path-skipped checks.
 # Signatures is advisory: check keyless Cosign identities at tag pins, discover
 # material on unsigned sources, and skip other exclusions. Fixtures exercises
-# the Coverage and discovery scripts offline; it does not test live Cosign.
+# the Coverage, discovery and inventory scripts offline; it does not test live
+# Cosign. A source is the inline chart template of a helmrelease.yaml;
+# Signatures skips a release whose template is unchanged from the base.
 on:
   pull_request:
     branches:
@@ -35,7 +37,7 @@ jobs:
         id: changed-files
         uses: bjw-s-labs/action-changed-files@147be9638332cf68fd60714a610509d7a9360d60 # v0.7.0
         with:
-          patterns: kubernetes/**/ocirepository.yaml
+          patterns: kubernetes/**/helmrelease.yaml
 
       - name: Checkout
         if: ${{ steps.changed-files.outputs.changed_files != '[]' }}
@@ -54,12 +56,26 @@ jobs:
       - name: Verify changed sources at their pinned tag
         if: ${{ steps.changed-files.outputs.changed_files != '[]' }}
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CHANGED_FILES: ${{ steps.changed-files.outputs.changed_files }}
         run: |
           failed=0
+          git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"
           for file in $(jq -r '.[]' <<< "$CHANGED_FILES"); do
             [ -f "$file" ] || continue
-            provider="$(mise exec -- yq -r '.spec.verify.provider // ""' "$file")"
+            # The source is the HelmRelease's inline OCIRepository chart template.
+            chart_kind="$(mise exec -- yq -r '.spec.chart.kind // ""' "$file")"
+            [ "$chart_kind" = OCIRepository ] || continue
+            # Skip a release whose chart template is unchanged from the base,
+            # such as a values or image update. A new file, or one the base
+            # cannot parse, is still checked.
+            if base_file="$(git show "$BASE_SHA:$file" 2> /dev/null)" &&
+              [ "$(mise exec -- yq -o=json -I=0 '.spec.chart' - <<< "$base_file")" = \
+                "$(mise exec -- yq -o=json -I=0 '.spec.chart' "$file")" ]; then
+              echo "::notice file=$file::chart template unchanged from the base; signing check skipped"
+              continue
+            fi
+            provider="$(mise exec -- yq -r '.spec.chart.spec.verify.provider // ""' "$file")"
             : > findings.md
             : > errors.md
             if [ -z "$provider" ]; then
@@ -78,10 +94,10 @@ jobs:
               echo "::warning file=$file::verify provider '$provider' is not checked here"
               continue
             fi
-            url="$(mise exec -- yq -r '.spec.url' "$file" | sed 's#^oci://##')"
-            tag="$(mise exec -- yq -r '.spec.ref.tag // ""' "$file")"
+            url="$(mise exec -- yq -r '.spec.chart.spec.url' "$file" | sed 's#^oci://##')"
+            tag="$(mise exec -- yq -r '.spec.chart.spec.ref.tag // ""' "$file")"
             if [ -z "$tag" ]; then
-              echo "::warning file=$file::no spec.ref.tag; only tag pins are checked"
+              echo "::warning file=$file::no ref.tag; only tag pins are checked"
               continue
             fi
             # external-secrets signs its chart the legacy way only; its bundle
@@ -91,11 +107,11 @@ jobs:
             if [ "$url" = ghcr.io/external-secrets/charts/external-secrets ]; then
               format_args=(--new-bundle-format=false)
             fi
-            count="$(mise exec -- yq -r '.spec.verify.matchOIDCIdentity | length' "$file")"
+            count="$(mise exec -- yq -r '.spec.chart.spec.verify.matchOIDCIdentity | length' "$file")"
             ok=0
             for i in $(seq 0 $((count - 1))); do
-              issuer="$(mise exec -- yq -r ".spec.verify.matchOIDCIdentity[$i].issuer" "$file")"
-              subject="$(mise exec -- yq -r ".spec.verify.matchOIDCIdentity[$i].subject" "$file")"
+              issuer="$(mise exec -- yq -r ".spec.chart.spec.verify.matchOIDCIdentity[$i].issuer" "$file")"
+              subject="$(mise exec -- yq -r ".spec.chart.spec.verify.matchOIDCIdentity[$i].subject" "$file")"
               if mise exec -- cosign verify "${format_args[@]}" \
                   --certificate-oidc-issuer-regexp "$issuer" \
                   --certificate-identity-regexp "$subject" \

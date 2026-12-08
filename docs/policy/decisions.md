@@ -45,7 +45,13 @@ Never loosen trust to clear failure.
 
 ## Chart exclusions and coverage
 
-Decided 2026-08-07.
+Decided 2026-08-07, amended 2026-12-09.
+
+A chart source is a HelmRelease's inline chart template (`spec.chart` with
+`kind: OCIRepository`), as onedr0p's apps declare it; helm-controller
+creates the OCIRepository that source-controller verifies. The template's
+`spec` carries the verify block and its `metadata.annotations` the
+exclusion reason; an annotation on the HelmRelease itself declares nothing.
 
 Excluded manifests declare `unsigned` (no material found), `keyed-unpinned`
 (keyed material exists but no trusted key adopted), `verifier-gap` (known
@@ -58,11 +64,11 @@ it from the manifests.
 The [coverage script](../../.github/scripts/chart-signing-coverage.sh),
 run by the required Coverage job of
 [Chart Verify](../../.github/workflows/chart-verify.yaml), enforces the rule:
-each OCIRepository is the sole YAML document in its `ocirepository.yaml`, with
-a unique name/URL pair and exactly one verify block or exclusion, and it
+each source is the sole YAML document in its `helmrelease.yaml`, with a
+unique name/URL pair and exactly one verify block or exclusion, and it
 guards the [trust changes](#chart-trust) that need `verify/declared`; an
-exclusion does not bypass this. Coverage proves declarations, not their
-truth.
+exclusion does not bypass this. It rejects a standalone OCIRepository,
+which no chart check reads. Coverage proves declarations, not their truth.
 
 On a failure, inspect verification/readiness conditions, artifact, revision
 and generation. A failed verification prevents replacement; a missing
@@ -77,6 +83,12 @@ degrades a release or blocks unrelated reconciliation, stop extending the
 policy and investigate. Image admission, digest inventories and provenance
 layers need separate decisions; this mechanism adds no operator, CRD or
 admission surface.
+
+The boundary is unproven for inline templates until echo passes this test
+after the move. Record echo's verified artifact digest and Helm revision.
+Give it a candidate that cannot verify, and show `SourceVerified=False`
+with the digest, the revision and workload health unchanged. Then restore
+the identity and confirm verification recovers.
 
 ## Reconciliation ordering
 

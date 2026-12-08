@@ -5,9 +5,17 @@ kind: HelmRelease
 metadata:
   name: victoria-logs-collector
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: victoria-logs-collector
+    spec:
+      url: oci://ghcr.io/victoriametrics/helm-charts/victoria-logs-collector
+      ref:
+        tag: 0.3.10
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
+            subject: "^https://github\\.com/VictoriaMetrics/helm-charts/\\.github/workflows/release\\.yaml@refs/heads/master$"
   interval: 1h
   values:
     fullnameOverride: victoria-logs-collector

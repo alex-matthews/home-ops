@@ -5,9 +5,15 @@ kind: HelmRelease
 metadata:
   name: envoy-gateway
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: envoy-gateway
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      url: oci://mirror.gcr.io/envoyproxy/gateway-helm
+      ref:
+        tag: 1.10.0
   interval: 1h
   values:
     global:

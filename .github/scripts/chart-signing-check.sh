@@ -4,6 +4,8 @@
 # OCI referrers. Known SBOM types are ignored; other material needs human review.
 # Signed exclusions are listed as skipped. An undeclared source can be inspected
 # locally, but Coverage requires a declaration before merge.
+# FILE is a helmrelease.yaml; the source is its inline OCIRepository chart
+# template (spec.chart). A HelmRelease without one is skipped unlisted.
 # FINDINGS_OUT/ERRORS_OUT receive Markdown; stdout is TSV (file, ref, digest,
 # result, detail). The caller handles findings/errors; tool injection is for tests.
 set -euo pipefail
@@ -41,11 +43,13 @@ lookup() {
 
 for file in "$@"; do
   [ -f "$file" ] || { printf -- '- %s: not a file\n' "$file" >> "$ERRORS_OUT"; continue; }
-  url="$(tool yq -r '.spec.url' "$file" | sed 's#^oci://##')"
-  tag="$(tool yq -r '.spec.ref.tag // ""' "$file")"
-  digest="$(tool yq -r '.spec.ref.digest // ""' "$file")"
-  verified="$(tool yq -r '.spec.verify != null' "$file")"
-  reason="$(tool yq -r '.metadata.annotations["home-ops/chart-verify-exclusion-reason"] // ""' "$file")"
+  chart_kind="$(tool yq -r '.spec.chart.kind // ""' "$file")"
+  [ "$chart_kind" = OCIRepository ] || continue
+  url="$(tool yq -r '.spec.chart.spec.url' "$file" | sed 's#^oci://##')"
+  tag="$(tool yq -r '.spec.chart.spec.ref.tag // ""' "$file")"
+  digest="$(tool yq -r '.spec.chart.spec.ref.digest // ""' "$file")"
+  verified="$(tool yq -r '.spec.chart.spec.verify != null' "$file")"
+  reason="$(tool yq -r '.spec.chart.metadata.annotations["home-ops/chart-verify-exclusion-reason"] // ""' "$file")"
   if [ -n "$digest" ]; then ref="$url@$digest"; else ref="$url:$tag"; fi
   digest="${digest:--}"
   if [ "$verified" = true ]; then row skipped 'verify block present; discovery not applicable'; continue; fi
