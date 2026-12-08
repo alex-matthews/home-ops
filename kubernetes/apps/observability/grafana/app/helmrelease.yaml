@@ -5,9 +5,15 @@ kind: HelmRelease
 metadata:
   name: grafana-operator
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: grafana-operator
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      url: oci://ghcr.io/grafana/helm-charts/grafana-operator
+      ref:
+        tag: 5.25.0
   interval: 1h
   values:
     dashboard:

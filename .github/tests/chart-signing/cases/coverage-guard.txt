@@ -1,96 +1,99 @@
 === v04-verify-removed-reason-added-no-label
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::verify block removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::verify block removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/unsigned.yaml
 === v05-verify-removed-with-label
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 true
 --- exit
 0
 --- expected
-::warning file=kubernetes/apps/demo/app/ocirepository.yaml::verify block removed (declared with the verify/declared label)
+::warning file=kubernetes/apps/demo/app/helmrelease.yaml::verify block removed (declared with the verify/declared label)
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/unsigned.yaml
 === v06-identity-changed-no-label
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::verify identity changed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::verify identity changed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo
-  verify:
-    provider: cosign
-    matchOIDCIdentity:
-      - issuer: "^https://token.actions.githubusercontent.com$"
-        subject: "^https://github\\.com/example/other/\\.github/workflows/release\\.yaml@refs/tags/v[0-9]+$"
+  chart:
+    kind: OCIRepository
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token.actions.githubusercontent.com$"
+            subject: "^https://github\\.com/example/other/\\.github/workflows/release\\.yaml@refs/tags/v[0-9]+$"
+  interval: 1h
 === v07-moved-with-block-dropped
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/other/ocirepository.yaml::verify block removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
+::error file=kubernetes/apps/demo/other/helmrelease.yaml::verify block removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
 --- head .keep
---- head kubernetes/apps/demo/other/ocirepository.yaml
+--- head kubernetes/apps/demo/other/helmrelease.yaml
 @fixtures/unsigned.yaml
 === v13-verify-added-reason-removed
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/unsigned.yaml
 --- declared
 false
 --- exit
 0
 --- expected
-verify block added: kubernetes/apps/demo/app/ocirepository.yaml
+verify block added: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 === v14-source-removed
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::verified source removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::verified source removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
 --- head .keep
 === v16-moved-unchanged
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 false
@@ -98,97 +101,111 @@ false
 0
 --- expected
 --- head .keep
---- head kubernetes/apps/demo/other/ocirepository.yaml
+--- head kubernetes/apps/demo/other/helmrelease.yaml
 @fixtures/verified.yaml
 === v20-renamed-source-with-block-dropped
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::verify block removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::verify block removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo-renamed
-  annotations:
-    home-ops/chart-verify-exclusion-reason: unsigned
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo-renamed
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo-renamed
+  interval: 1h
 === v23-moved-and-renamed-false
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::verified source removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
-new source without a verify block, declared unsigned: kubernetes/apps/demo2/app/ocirepository.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::verified source removed without the verify/declared label; docs/policy/decisions.md#chart-trust requires the re-observed identity and the reason in the pull request
+new source without a verify block, declared unsigned: kubernetes/apps/demo2/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo2/app/ocirepository.yaml
+--- head kubernetes/apps/demo2/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo2
-  annotations:
-    home-ops/chart-verify-exclusion-reason: unsigned
 spec:
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo2
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo2
+  interval: 1h
 === v24-moved-and-renamed-true
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 true
 --- exit
 0
 --- expected
-::warning file=kubernetes/apps/demo/app/ocirepository.yaml::verified source removed (declared with the verify/declared label)
-new source without a verify block, declared unsigned: kubernetes/apps/demo2/app/ocirepository.yaml
+::warning file=kubernetes/apps/demo/app/helmrelease.yaml::verified source removed (declared with the verify/declared label)
+new source without a verify block, declared unsigned: kubernetes/apps/demo2/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo2/app/ocirepository.yaml
+--- head kubernetes/apps/demo2/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo2
-  annotations:
-    home-ops/chart-verify-exclusion-reason: unsigned
 spec:
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo2
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo2
+  interval: 1h
 === v25-verified-source-removed-with-label
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 true
 --- exit
 0
 --- expected
-::warning file=kubernetes/apps/demo/app/ocirepository.yaml::verified source removed (declared with the verify/declared label)
+::warning file=kubernetes/apps/demo/app/helmrelease.yaml::verified source removed (declared with the verify/declared label)
 --- head .keep
 === v26-unsigned-source-removed
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/unsigned.yaml
 --- exit
 0
 --- expected
-source removed: kubernetes/apps/demo/app/ocirepository.yaml (demo)
+source removed: kubernetes/apps/demo/app/helmrelease.yaml (demo)
 --- head .keep

@@ -5,9 +5,15 @@ kind: HelmRelease
 metadata:
   name: kube-prometheus-stack
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: kube-prometheus-stack
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: verifier-gap
+    spec:
+      url: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
+      ref:
+        tag: 94.5.0
   interval: 1h
   valuesFrom:
     - kind: ConfigMap

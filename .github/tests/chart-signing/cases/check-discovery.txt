@@ -9,20 +9,25 @@ oras|manifest fetch --descriptor registry.example.test/charts/demo:sha256-ababab
 oras|manifest fetch --descriptor registry.example.test/charts/demo:sha256-abababababababababababababababababababababababababababababababab.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	unsigned	no signing-related or unknown material discovered
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	unsigned	no signing-related or unknown material discovered
 --- findings
 --- errors
 === d02-digest-pin
 --- manifest
-kind: OCIRepository
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: unsigned
 spec:
-  url: oci://registry.example.test/charts/demo
-  ref:
-    digest: sha256:abababababababababababababababababababababababababababababababab
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        digest: sha256:abababababababababababababababababababababababababababababababab
+  interval: 1h
 --- response discover.json
 {"referrers":[]}
 --- responses
@@ -30,7 +35,7 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab	sha256:abababababababababababababababababababababababababababababababab	unsigned	no signing-related or unknown material discovered
+helmrelease.yaml	registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab	sha256:abababababababababababababababababababababababababababababababab	unsigned	no signing-related or unknown material discovered
 --- findings
 --- errors
 === d03-legacy-signature
@@ -44,9 +49,9 @@ oras|manifest fetch --descriptor *.sig|0|{}|
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	legacy-.sig
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	legacy-.sig
 --- findings
-- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (legacy-.sig). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`ocirepository.yaml`).
+- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (legacy-.sig). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`helmrelease.yaml`).
 --- errors
 === d04-legacy-attestation
 --- manifest
@@ -59,9 +64,9 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|0|{}|
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	legacy-.att
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	legacy-.att
 --- findings
-- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (legacy-.att). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`ocirepository.yaml`).
+- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (legacy-.att). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`helmrelease.yaml`).
 --- errors
 === d05-sigstore-referrer
 --- manifest
@@ -74,9 +79,9 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	referrer:application/vnd.dev.sigstore.bundle.v0.3+json
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	referrer:application/vnd.dev.sigstore.bundle.v0.3+json
 --- findings
-- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (referrer:application/vnd.dev.sigstore.bundle.v0.3+json). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`ocirepository.yaml`).
+- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (referrer:application/vnd.dev.sigstore.bundle.v0.3+json). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`helmrelease.yaml`).
 --- errors
 === d06-unknown-referrer
 --- manifest
@@ -89,9 +94,9 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	referrer:application/vnd.example.unknown
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	referrer:application/vnd.example.unknown
 --- findings
-- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (referrer:application/vnd.example.unknown). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`ocirepository.yaml`).
+- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (referrer:application/vnd.example.unknown). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`helmrelease.yaml`).
 --- errors
 === d07-ignored-sboms
 --- manifest
@@ -104,7 +109,7 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	unsigned	no signing-related or unknown material discovered
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	unsigned	no signing-related or unknown material discovered
 --- findings
 --- errors
 === d08-untyped-referrer
@@ -118,9 +123,9 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	referrer:untyped referrer:untyped
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	referrer:untyped referrer:untyped
 --- findings
-- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (referrer:untyped referrer:untyped). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`ocirepository.yaml`).
+- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (referrer:untyped referrer:untyped). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`helmrelease.yaml`).
 --- errors
 === d09-attestation-beside-sbom
 --- manifest
@@ -133,9 +138,9 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	referrer:application/vnd.in-toto+json
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	referrer:application/vnd.in-toto+json
 --- findings
-- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (referrer:application/vnd.in-toto+json). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`ocirepository.yaml`).
+- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (referrer:application/vnd.in-toto+json). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`helmrelease.yaml`).
 --- errors
 === d10-lookup-error-overrides-material
 --- manifest
@@ -148,10 +153,10 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: 503 Serv
 oras|manifest fetch --descriptor *.att|0|{}|
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	legacy .sig tag: Error response from registry: 503 Service Unavailable
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	legacy .sig tag: Error response from registry: 503 Service Unavailable
 --- findings
 --- errors
-- `registry.example.test/charts/demo:1.2.3`: legacy .sig tag: Error response from registry: 503 Service Unavailable (`ocirepository.yaml`)
+- `registry.example.test/charts/demo:1.2.3`: legacy .sig tag: Error response from registry: 503 Service Unavailable (`helmrelease.yaml`)
 === d11-denied-is-not-absence
 --- manifest
 @fixtures/unsigned.yaml
@@ -163,10 +168,10 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: denied
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	legacy .sig tag: Error response from registry: denied
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	legacy .sig tag: Error response from registry: denied
 --- findings
 --- errors
-- `registry.example.test/charts/demo:1.2.3`: legacy .sig tag: Error response from registry: denied (`ocirepository.yaml`)
+- `registry.example.test/charts/demo:1.2.3`: legacy .sig tag: Error response from registry: denied (`helmrelease.yaml`)
 === d12-discovery-error
 --- manifest
 @fixtures/unsigned.yaml
@@ -178,10 +183,10 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover *|1||connection timed out
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	referrers: connection timed out
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	referrers: connection timed out
 --- findings
 --- errors
-- `registry.example.test/charts/demo:1.2.3`: referrers: connection timed out (`ocirepository.yaml`)
+- `registry.example.test/charts/demo:1.2.3`: referrers: connection timed out (`helmrelease.yaml`)
 === d13-malformed-response
 --- manifest
 @fixtures/unsigned.yaml
@@ -193,10 +198,10 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	invalid referrer response
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	invalid referrer response
 --- findings
 --- errors
-- `registry.example.test/charts/demo:1.2.3`: invalid referrer response (`ocirepository.yaml`)
+- `registry.example.test/charts/demo:1.2.3`: invalid referrer response (`helmrelease.yaml`)
 === d14-missing-tag
 --- manifest
 @fixtures/unsigned.yaml
@@ -205,10 +210,10 @@ ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:ababababababab
 --- responses
 oras|resolve *|1||Error response from registry: failed to find chart: not found
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	-	inconclusive	the tag does not exist
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	-	inconclusive	the tag does not exist
 --- findings
 --- errors
-- `registry.example.test/charts/demo:1.2.3`: the tag does not exist (`ocirepository.yaml`)
+- `registry.example.test/charts/demo:1.2.3`: the tag does not exist (`helmrelease.yaml`)
 === d15-invalid-digest
 --- manifest
 @fixtures/unsigned.yaml
@@ -220,110 +225,138 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: failed t
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	-	inconclusive	invalid or unsupported digest
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	-	inconclusive	invalid or unsupported digest
 --- findings
 --- errors
-- `registry.example.test/charts/demo:1.2.3`: invalid or unsupported digest (`ocirepository.yaml`)
+- `registry.example.test/charts/demo:1.2.3`: invalid or unsupported digest (`helmrelease.yaml`)
 === d16-skip-keyed
 --- manifest
-kind: OCIRepository
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: keyed-unpinned
 spec:
-  url: oci://registry.example.test/charts/demo
-  ref:
-    tag: 1.2.3
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: keyed-unpinned
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        tag: 1.2.3
+  interval: 1h
 --- response discover.json
 {"referrers":[]}
 --- responses
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	-	skipped	declared keyed-unpinned; manual signing review
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	-	skipped	declared keyed-unpinned; manual signing review
 --- findings
 --- errors
 === d17-skip-verifier-gap
 --- manifest
-kind: OCIRepository
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: verifier-gap
 spec:
-  url: oci://registry.example.test/charts/demo
-  ref:
-    tag: 1.2.3
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: verifier-gap
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        tag: 1.2.3
+  interval: 1h
 --- response discover.json
 {"referrers":[]}
 --- responses
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	-	skipped	declared verifier-gap; manual signing review
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	-	skipped	declared verifier-gap; manual signing review
 --- findings
 --- errors
 === d18-skip-unverifiable
 --- manifest
-kind: OCIRepository
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: unverifiable
 spec:
-  url: oci://registry.example.test/charts/demo
-  ref:
-    tag: 1.2.3
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unverifiable
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        tag: 1.2.3
+  interval: 1h
 --- response discover.json
 {"referrers":[]}
 --- responses
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	-	skipped	declared unverifiable; manual signing review
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	-	skipped	declared unverifiable; manual signing review
 --- findings
 --- errors
 === d19-skip-verified
 --- manifest
-kind: OCIRepository
+kind: HelmRelease
 metadata:
   name: demo
 spec:
-  url: oci://registry.example.test/charts/demo
-  ref:
-    tag: 1.2.3
-  verify:
-    provider: cosign
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        tag: 1.2.3
+      verify:
+        provider: cosign
+  interval: 1h
 --- response discover.json
 {"referrers":[]}
 --- responses
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	-	skipped	verify block present; discovery not applicable
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	-	skipped	verify block present; discovery not applicable
 --- findings
 --- errors
 === d20-unknown-reason
 --- manifest
-kind: OCIRepository
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: .*
 spec:
-  url: oci://registry.example.test/charts/demo
-  ref:
-    tag: 1.2.3
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: .*
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        tag: 1.2.3
+  interval: 1h
 --- response discover.json
 {"referrers":[]}
 --- responses
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	-	inconclusive	unknown exclusion reason: .
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	-	inconclusive	unknown exclusion reason: .
 --- findings
 --- errors
-- `registry.example.test/charts/demo:1.2.3`: unknown exclusion reason: . (`ocirepository.yaml`)
+- `registry.example.test/charts/demo:1.2.3`: unknown exclusion reason: . (`helmrelease.yaml`)
 === d21-undeclared-local-discovery
 --- manifest
-kind: OCIRepository
+kind: HelmRelease
 metadata:
   name: demo
 spec:
-  url: oci://registry.example.test/charts/demo
-  ref:
-    tag: 1.2.3
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://registry.example.test/charts/demo
+      ref:
+        tag: 1.2.3
+  interval: 1h
 --- response discover.json
 {"referrers":[]}
 --- responses
@@ -332,27 +365,32 @@ oras|manifest fetch --descriptor *.sig|0|{}|
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	legacy-.sig
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	material-present	legacy-.sig
 --- findings
-- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (legacy-.sig). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`ocirepository.yaml`).
+- `registry.example.test/charts/demo:1.2.3` (`sha256:abababababababababababababababababababababababababababababababab`) carries signing-related or unknown material (legacy-.sig). Review it under [chart trust policy](https://github.com/alex-matthews/home-ops/blob/main/docs/policy/decisions.md#chart-trust) before changing trust or the exclusion reason (`helmrelease.yaml`).
 --- errors
 === d22-no-pin
 --- manifest
-kind: OCIRepository
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: unsigned
 spec:
-  url: oci://registry.example.test/charts/demo
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
 --- response discover.json
 {"referrers":[]}
 --- responses
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:	-	inconclusive	no tag or digest pin
+helmrelease.yaml	registry.example.test/charts/demo:	-	inconclusive	no tag or digest pin
 --- findings
 --- errors
-- `registry.example.test/charts/demo:`: no tag or digest pin (`ocirepository.yaml`)
+- `registry.example.test/charts/demo:`: no tag or digest pin (`helmrelease.yaml`)
 === d23-registry-status-survives
 --- manifest
 @fixtures/unsigned.yaml
@@ -364,7 +402,22 @@ oras|manifest fetch --descriptor *.sig|1||Error response from registry: HEAD "ht
 oras|manifest fetch --descriptor *.att|1||Error response from registry: failed to find chart.att: not found
 oras|discover --depth 1 --format json registry.example.test/charts/demo@sha256:abababababababababababababababababababababababababababababababab|0|discover.json|
 --- results
-ocirepository.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	legacy .sig tag: Error response from registry: HEAD: response status code 429: toomanyrequests: retry later
+helmrelease.yaml	registry.example.test/charts/demo:1.2.3	sha256:abababababababababababababababababababababababababababababababab	inconclusive	legacy .sig tag: Error response from registry: HEAD: response status code 429: toomanyrequests: retry later
 --- findings
 --- errors
-- `registry.example.test/charts/demo:1.2.3`: legacy .sig tag: Error response from registry: HEAD: response status code 429: toomanyrequests: retry later (`ocirepository.yaml`)
+- `registry.example.test/charts/demo:1.2.3`: legacy .sig tag: Error response from registry: HEAD: response status code 429: toomanyrequests: retry later (`helmrelease.yaml`)
+=== d24-chartref-release-is-not-a-source
+--- manifest
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: demo
+  interval: 1h
+--- responses
+--- results
+--- findings
+--- errors

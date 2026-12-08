@@ -5,9 +5,15 @@ kind: HelmRelease
 metadata:
   name: prometheus-adapter
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: prometheus-adapter
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: verifier-gap
+    spec:
+      url: oci://ghcr.io/prometheus-community/charts/prometheus-adapter
+      ref:
+        tag: 5.4.2
   interval: 1h
   values:
     # Chart default is 4, which logs every request; klog still emits warnings

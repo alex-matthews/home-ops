@@ -5,9 +5,17 @@ kind: HelmRelease
 metadata:
   name: gatus-sidecar
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: gatus-sidecar
+    spec:
+      url: oci://ghcr.io/home-operations/charts/gatus-sidecar
+      ref:
+        tag: 0.6.2
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
+            subject: "^https://github\\.com/home-operations/gatus-sidecar/\\.github/workflows/release\\.yaml@refs/tags/[0-9]+\\.[0-9]+\\.[0-9]+$"
   interval: 1h
   values:
     deploymentAnnotations:

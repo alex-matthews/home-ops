@@ -24,10 +24,11 @@ and YAML ordering.
 If the app has a maintained upstream chart or a home-operations chart, use
 that chart instead of app-template: mirror an existing upstream-chart app such
 as `kubernetes/apps/default/chaski` or
-`kubernetes/apps/observability/gatus-sidecar` for the OCIRepository and
-HelmRelease, and follow the chart's own values order. Everything else in this
-skill still applies — layout, `ks.yaml`, registration, and validation; only
-the app-template specifics in the helmrelease section do not.
+`kubernetes/apps/observability/gatus-sidecar` for the HelmRelease and its
+inline chart template, and follow the chart's own values order. Everything
+else in this skill still applies — layout, `ks.yaml`, registration, and
+validation; only the app-template specifics in the helmrelease section do
+not.
 
 The helmrelease guidance below covers the common case for self-hosted apps: a
 container image with no maintained chart, deployed via bjw-s app-template.
@@ -89,7 +90,6 @@ kubernetes/apps/<namespace>/<app>/
 ├── ks.yaml
 └── app/
     ├── kustomization.yaml
-    ├── ocirepository.yaml
     ├── helmrelease.yaml
     ├── externalsecret.yaml   # only with secrets
     └── resources/            # only with config files
@@ -106,29 +106,30 @@ Copy atuin's. Resources are listed alphabetically. With config files, copy
 recyclarr's `configMapGenerator` block (name `<app>-configmap`, one entry per
 `resources/` file, `disableNameSuffixHash: true`).
 
-### app/ocirepository.yaml
-
-Copy atuin's. The chart is `oci://ghcr.io/bjw-s-labs/helm/app-template`; use
-the same chart tag as nearby apps (Renovate bumps it). Keep atuin's `verify`
-block verbatim — it pins the app-template signing identity. For any other
-chart, first see what the registry shows:
-
-```bash
-.github/scripts/chart-signing-check.sh kubernetes/apps/<namespace>/<app>/app/ocirepository.yaml
-```
-
-Then inspect any discovered material and either derive the identity under
-[chart trust](../../../docs/policy/decisions.md#chart-trust) and add a `verify` block, or record the exclusion reason in
-`home-ops/chart-verify-exclusion-reason`: `unsigned`, `keyed-unpinned`,
-`verifier-gap` or `unverifiable`. Discovery does not classify or verify the
-material. Non-unsigned reasons require manual investigation and opt the source
-out of ongoing discovery. Coverage rejects missing or conflicting declarations.
-Never copy another chart's identity; see [chart trust](../../../docs/policy/decisions.md#chart-trust).
-
 ### app/helmrelease.yaml
 
 Copy atuin's and adapt. Keep the
 [invariants](references/app-pattern.md#app-template-helmrelease).
+
+The chart is the inline template under `spec.chart`:
+`oci://ghcr.io/bjw-s-labs/helm/app-template`, at the same chart tag as
+nearby apps (Renovate bumps it). Keep atuin's `verify` block verbatim — it
+pins the app-template signing identity. For any other chart, first see what
+the registry shows:
+
+```bash
+.github/scripts/chart-signing-check.sh kubernetes/apps/<namespace>/<app>/app/helmrelease.yaml
+```
+
+Then inspect any discovered material and either derive the identity under
+[chart trust](../../../docs/policy/decisions.md#chart-trust) and add a
+`verify` block to the template's `spec`, or record the exclusion reason in
+`home-ops/chart-verify-exclusion-reason` under the template's
+`metadata.annotations`: `unsigned`, `keyed-unpinned`, `verifier-gap` or
+`unverifiable`. Discovery does not classify or verify the
+material. Non-unsigned reasons require manual investigation and opt the source
+out of ongoing discovery. Coverage rejects missing or conflicting declarations.
+Never copy another chart's identity; see [chart trust](../../../docs/policy/decisions.md#chart-trust).
 
 ### app/externalsecret.yaml
 

@@ -47,8 +47,10 @@ Most applications follow:
 kubernetes/apps/<namespace>/<app>/ks.yaml
 kubernetes/apps/<namespace>/<app>/app/kustomization.yaml
 kubernetes/apps/<namespace>/<app>/app/helmrelease.yaml
-kubernetes/apps/<namespace>/<app>/app/ocirepository.yaml
 ```
+
+The HelmRelease declares its chart inline, as an `OCIRepository` chart
+template under `spec.chart`; there is no separate source file.
 
 Common additions are `externalsecret.yaml`, `pvc.yaml`, `httproute.yaml`,
 `servicemonitor.yaml`, dashboards, alerts or app-specific config files. Some
@@ -152,10 +154,10 @@ Never reformat SOPS files or sort YAML embedded in string values.
 
 - Resources: `apiVersion`, `kind`, `metadata`, `spec`; metadata: `name`,
   `namespace`, `annotations`, `labels`.
-- HelmRelease spec: `chartRef`, `interval`, `dependsOn`, `install`, `upgrade`,
+- HelmRelease spec: `chart`, `interval`, `dependsOn`, `install`, `upgrade`,
   `postRenderers`, `values`.
 - Values follow their chart. Identify app-template by OCI URL/schema, not
-  `chartRef.name`: `controllers`, `defaultPodOptions`, `service`, `route`,
+  the release name: `controllers`, `defaultPodOptions`, `service`, `route`,
   `configMaps`, `persistence`.
 - Containers: `image`, `env`, `envFrom`, `args`, probes, `securityContext`,
   `resources`; requests precede limits.

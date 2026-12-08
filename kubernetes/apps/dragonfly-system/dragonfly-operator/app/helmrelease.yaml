@@ -5,9 +5,15 @@ kind: HelmRelease
 metadata:
   name: dragonfly-operator
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: dragonfly-operator
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      url: oci://ghcr.io/dragonflydb/dragonfly-operator/helm/dragonfly-operator
+      ref:
+        tag: v1.8.0
   interval: 1h
   values:
     manager:

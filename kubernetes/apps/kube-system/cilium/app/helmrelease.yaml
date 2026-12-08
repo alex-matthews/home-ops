@@ -5,9 +5,17 @@ kind: HelmRelease
 metadata:
   name: cilium
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: cilium
+    spec:
+      url: oci://quay.io/cilium/charts/cilium
+      ref:
+        tag: 1.20.5
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
+            subject: "^https://github\\.com/cilium/cilium/\\.github/workflows/release\\.yaml@refs/heads/main$"
   interval: 1h
   values:
     autoDirectNodeRoutes: true

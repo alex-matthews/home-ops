@@ -5,9 +5,15 @@ kind: HelmRelease
 metadata:
   name: brrpolice
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: brrpolice
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      url: oci://ghcr.io/zariel/charts/brrpolice
+      ref:
+        tag: 0.16.6
   interval: 1h
   values:
     config:

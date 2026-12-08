@@ -5,9 +5,17 @@ kind: HelmRelease
 metadata:
   name: ceph-csi-drivers
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: ceph-csi-drivers
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/ceph-csi-drivers
+      ref:
+        tag: 1.1.0
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
+            subject: "^https://github\\.com/home-operations/charts-mirror/\\.github/workflows/app-builder\\.yaml@refs/heads/main$"
   interval: 1h
   values:
     operatorConfig:

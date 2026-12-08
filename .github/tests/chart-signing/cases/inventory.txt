@@ -1,0 +1,18 @@
+=== i01-inventory-rows
+--- tree kubernetes/apps/demo/signed/app/helmrelease.yaml
+@fixtures/verified.yaml
+--- tree kubernetes/apps/demo/plain/app/helmrelease.yaml
+@fixtures/unsigned.yaml
+--- tree kubernetes/apps/demo/byref/app/helmrelease.yaml
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: byref
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: byref
+  interval: 1h
+--- inventory
+kubernetes/apps/demo/plain/app/helmrelease.yaml	oci://registry.example.test/charts/demo	1.2.3	unsigned		
+kubernetes/apps/demo/signed/app/helmrelease.yaml	oci://registry.example.test/charts/demo	1.2.3	verified	^https://github\.com/example/charts/\.github/workflows/release\.yaml@refs/tags/v[0-9]+$	

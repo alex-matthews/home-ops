@@ -5,9 +5,17 @@ kind: HelmRelease
 metadata:
   name: kromgo
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: kromgo
+    spec:
+      url: oci://ghcr.io/home-operations/charts/kromgo
+      ref:
+        tag: 0.16.4
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
+            subject: "^https://github\\.com/home-operations/kromgo/\\.github/workflows/release\\.yaml@refs/tags/[0-9]+\\.[0-9]+\\.[0-9]+$"
   interval: 1h
   values:
     deploymentAnnotations:

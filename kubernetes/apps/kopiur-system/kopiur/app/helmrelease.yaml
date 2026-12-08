@@ -5,9 +5,17 @@ kind: HelmRelease
 metadata:
   name: kopiur
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: kopiur
+    spec:
+      url: oci://ghcr.io/home-operations/charts/kopiur
+      ref:
+        tag: 0.11.4
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
+            subject: "^https://github\\.com/home-operations/kopiur/\\.github/workflows/release\\.yaml@refs/tags/[0-9]+\\.[0-9]+\\.[0-9]+$"
   interval: 1h
   values:
     # Cluster scope is intentional: policies live in workload namespaces and

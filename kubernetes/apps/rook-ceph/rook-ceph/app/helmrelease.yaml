@@ -5,9 +5,17 @@ kind: HelmRelease
 metadata:
   name: rook-ceph
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: rook-ceph
+    spec:
+      url: oci://ghcr.io/rook/rook-ceph
+      ref:
+        tag: 1.21.3
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
+            subject: "^https://github\\.com/rook/rook/\\.github/workflows/push-build\\.yaml@refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$"
   interval: 1h
   values:
     image:

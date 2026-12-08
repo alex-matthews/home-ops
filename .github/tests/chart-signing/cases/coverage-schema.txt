@@ -5,20 +5,23 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
-new source without a verify block, declared none: kubernetes/apps/demo/app/ocirepository.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo
+  chart:
+    kind: OCIRepository
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
 === v02-unknown-reason
 --- base .keep
 --- declared
@@ -26,22 +29,26 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::demo declares the unknown exclusion reason 'maybe'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
-new source without a verify block, declared maybe: kubernetes/apps/demo/app/ocirepository.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason 'maybe'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared maybe: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: maybe
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: maybe
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
 === v03-block-and-reason
 --- base .keep
 --- declared
@@ -49,27 +56,31 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::demo has both a verify block and home-ops/chart-verify-exclusion-reason; a verified source carries no exclusion reason
-new source with a verify block: kubernetes/apps/demo/app/ocirepository.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has both a verify block and home-ops/chart-verify-exclusion-reason; a verified source carries no exclusion reason
+new source with a verify block: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: unsigned
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo
-  verify:
-    provider: cosign
-    matchOIDCIdentity:
-      - issuer: "^https://token.actions.githubusercontent.com$"
-        subject: "^https://github\\.com/example/charts/\\.github/workflows/release\\.yaml@refs/tags/v[0-9]+$"
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token.actions.githubusercontent.com$"
+            subject: "^https://github\\.com/example/charts/\\.github/workflows/release\\.yaml@refs/tags/v[0-9]+$"
+  interval: 1h
 === v08-wrong-filename
 --- base .keep
 --- declared
@@ -77,7 +88,7 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/source.yaml::OCIRepository demo must live in a file named ocirepository.yaml so the chart checks see it
+::error file=kubernetes/apps/demo/app/source.yaml::HelmRelease demo must live in a file named helmrelease.yaml so the chart checks see it
 new source without a verify block, declared unsigned: kubernetes/apps/demo/app/source.yaml
 --- head .keep
 --- head kubernetes/apps/demo/app/source.yaml
@@ -89,9 +100,9 @@ false
 --- exit
 0
 --- expected
-new source without a verify block, declared unsigned: kubernetes/apps/demo/app/ocirepository.yaml
+new source without a verify block, declared unsigned: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/unsigned.yaml
 === v15-verifier-gap-complete
 --- base .keep
@@ -100,21 +111,25 @@ false
 --- exit
 0
 --- expected
-new source without a verify block, declared verifier-gap: kubernetes/apps/demo/app/ocirepository.yaml
+new source without a verify block, declared verifier-gap: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: verifier-gap
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: verifier-gap
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
 === v17-reason-is-a-regex
 --- base .keep
 --- declared
@@ -122,25 +137,29 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::demo declares the unknown exclusion reason '.*'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
-new source without a verify block, declared .*: kubernetes/apps/demo/app/ocirepository.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason '.*'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared .*: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: .*
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: .*
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
 === v19-head-ref-unreadable
 --- base .keep
---- base kubernetes/apps/demo/app/ocirepository.yaml
+--- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 --- declared
 false
@@ -151,7 +170,7 @@ false
 --- head-ref
 deadbeef
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 === v21-duplicate-identity
 --- base .keep
@@ -160,14 +179,14 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::demo at oci://registry.example.test/charts/demo is declared more than once; every source needs its own name and URL
-::error file=kubernetes/apps/demo/other/ocirepository.yaml::demo at oci://registry.example.test/charts/demo is declared more than once; every source needs its own name and URL
-new source without a verify block, declared unsigned: kubernetes/apps/demo/app/ocirepository.yaml
-new source without a verify block, declared unsigned: kubernetes/apps/demo/other/ocirepository.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo at oci://registry.example.test/charts/demo is declared more than once; every source needs its own name and URL
+::error file=kubernetes/apps/demo/other/helmrelease.yaml::demo at oci://registry.example.test/charts/demo is declared more than once; every source needs its own name and URL
+new source without a verify block, declared unsigned: kubernetes/apps/demo/app/helmrelease.yaml
+new source without a verify block, declared unsigned: kubernetes/apps/demo/other/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/unsigned.yaml
---- head kubernetes/apps/demo/other/ocirepository.yaml
+--- head kubernetes/apps/demo/other/helmrelease.yaml
 @fixtures/unsigned.yaml
 === v22-kind-written-with-escape
 --- base .keep
@@ -176,41 +195,48 @@ false
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
-new source without a verify block, declared none: kubernetes/apps/demo/app/ocirepository.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: "OCIRepositor\u0079"
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: "HelmReleas\u0065"
 metadata:
   name: demo
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo
+  chart:
+    kind: OCIRepository
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
 === v27-multiple-documents
 --- base .keep
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::OCIRepository demo must be the only YAML document in its file
-new source without a verify block, declared unsigned: kubernetes/apps/demo/app/ocirepository.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo must be the only YAML document in its file
+new source without a verify block, declared unsigned: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: unsigned
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
 ---
 kind: ConfigMap
 metadata:
@@ -220,26 +246,30 @@ metadata:
 --- exit
 1
 --- expected
-::error file=kubernetes/apps/demo/app/ocirepository.yaml::OCIRepository demo must be the only YAML document in its file
-new source without a verify block, declared unsigned: kubernetes/apps/demo/app/ocirepository.yaml
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo must be the only YAML document in its file
+new source without a verify block, declared unsigned: kubernetes/apps/demo/app/helmrelease.yaml
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 kind: ConfigMap
 metadata:
   name: extra
 ---
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: demo
-  annotations:
-    home-ops/chart-verify-exclusion-reason: unsigned
 spec:
-  interval: 15m
-  ref:
-    tag: 1.2.3
-  url: oci://registry.example.test/charts/demo
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        home-ops/chart-verify-exclusion-reason: unsigned
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
 === v29-malformed-yaml-diagnostic
 --- base .keep
 --- head-ref
@@ -247,8 +277,64 @@ HEAD
 --- exit
 2
 --- expected
-Error: bad file 'kubernetes/apps/demo/app/ocirepository.yaml': go-yaml load error in parser (while parsing a flow node) at L2.C1: did not find expected node content
+Error: bad file 'kubernetes/apps/demo/app/helmrelease.yaml': go-yaml load error in parser (while parsing a flow node) at L2.C1: did not find expected node content
 ::error::could not parse the manifests at 'HEAD'
 --- head .keep
---- head kubernetes/apps/demo/app/ocirepository.yaml
+--- head kubernetes/apps/demo/app/helmrelease.yaml
 kind: [
+=== v30-standalone-source-rejected
+--- base .keep
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/ocirepository.yaml::OCIRepository demo is a standalone chart source; declare the chart in its HelmRelease's inline template (spec.chart) so the chart checks see it
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: demo
+  interval: 1h
+--- head kubernetes/apps/demo/app/ocirepository.yaml
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: demo
+spec:
+  interval: 15m
+  ref:
+    tag: 1.2.3
+  url: oci://registry.example.test/charts/demo
+  verify:
+    provider: cosign
+=== v31-reason-on-the-release-declares-nothing
+--- base .keep
+--- declared
+false
+--- exit
+1
+--- expected
+::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
+new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
+--- head .keep
+--- head kubernetes/apps/demo/app/helmrelease.yaml
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: demo
+  annotations:
+    home-ops/chart-verify-exclusion-reason: unsigned
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      ref:
+        tag: 1.2.3
+      url: oci://registry.example.test/charts/demo
+  interval: 1h
