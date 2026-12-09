@@ -32,7 +32,7 @@ Any failed prerequisite stops the window:
    defines the recovery and migration checks.
 5. Drain every node and confirm no RBD mounts with fresh, successful reads
    on each. `reset-cluster` repeats that read and resets nothing unless every
-   node answers and maps no RBD volume; `reset-node` has no such guard.
+   node answers and has no RBD mount; `reset-node` has no such guard.
 
 These gates protect planned teardown. After failure, preserve the baseline
 and inspect surviving volumes, snapshots, PostgreSQL timelines and archivers.

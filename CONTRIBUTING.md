@@ -92,8 +92,9 @@ the cluster or renews the talosconfig asks first, defaulting to no, and takes
 one shared lock, so a second fails while the first runs. Neither is a
 guarantee: `--yes` and `MISE_YES` skip the prompt, the hidden bootstrap stages
 and the enter hook's token refresh never ask, and the lock gates no health.
-Lint's ShellCheck does not read task scripts: run `mise tasks validate` after
-changing one. Keep tool pins and the lock file coherent, and keep credentials
+Lint's ShellCheck does not read task scripts: after changing one, run
+`mise tasks validate` in that project's directory (`talos/`, `bootstrap/` or
+`kubernetes/`). Keep tool pins and the lock file coherent, and keep credentials
 and workstation preferences out of mise configuration.
 
 ## Write for the record
