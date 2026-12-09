@@ -9,14 +9,11 @@ spec:
     name: kritika-postgres
   name: kritika
   owner: kritika
-  databaseReclaimPolicy: retain
   extensions:
     # Renovate moves the vchord pin with its image; move vector's when
     # PostgresExtensionBehindImage fires (the operand image bundles pgvector).
     - name: vector
-      ensure: present
       version: "0.8.7"
     - name: vchord
-      ensure: present
-      # renovate: datasource=docker depName=ghcr.io/home-operations/vchord
+      # renovate: datasource=docker depName=ghcr.io/pgsty/cnpg/vchord
       version: "1.5.0"

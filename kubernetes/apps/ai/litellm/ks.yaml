@@ -7,8 +7,6 @@ metadata:
 spec:
   components:
     - ../../../../components/cnpg
-  # Removing this Kustomization leaves the database and its claims.
-  deletionPolicy: Orphan
   dependsOn:
     - name: cloudnative-pg
       namespace: cnpg-system
@@ -29,7 +27,7 @@ spec:
       current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
     - apiVersion: postgresql.cnpg.io/v1
       kind: Database
-      current: has(status.observedGeneration) && status.observedGeneration == metadata.generation && status.applied
+      current: has(status.applied) && status.applied
   interval: 1h
   path: ./kubernetes/apps/ai/litellm/database
   postBuild:

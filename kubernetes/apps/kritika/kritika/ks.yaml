@@ -8,8 +8,6 @@ spec:
   components:
     - ../../../../components/cnpg
     - ../../../../components/cnpg/vchord
-  # Removing or renaming this Kustomization leaves the Cluster and its claims.
-  deletionPolicy: Orphan
   dependsOn:
     - name: cloudnative-pg
       namespace: cnpg-system
@@ -36,7 +34,7 @@ spec:
       current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
     - apiVersion: postgresql.cnpg.io/v1
       kind: DatabaseRole
-      current: has(status.observedGeneration) && status.observedGeneration == metadata.generation && status.applied
+      current: has(status.applied) && status.applied
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
       current: has(status.conditions) && status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')

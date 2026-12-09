@@ -9,4 +9,3 @@ spec:
     name: litellm-postgres
   name: litellm
   owner: litellm
-  databaseReclaimPolicy: retain
