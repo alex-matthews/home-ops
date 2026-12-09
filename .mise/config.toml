@@ -44,30 +44,26 @@ zizmor = "1.33.1"
 
 [hooks]
 postinstall = "lefthook install"
-# A sitting starts with a fresh read-only token (#2021). The task is a
-# no-op while the current token has more than an hour left, and it needs
-# the administrative kubeconfig beside it; the `|| true` keeps a shell
-# usable when the cluster is unreachable. The other two warn once the
-# administrative talosconfig or kubeconfig has 30 days or less left, since
-# nothing renews them on its own.
+# A sitting starts with a fresh read-only token (#2021): a no-op while the
+# current one has more than an hour left. The other two warn once the
+# administrative talosconfig or kubeconfig has 30 days or less left. The
+# `|| true` keeps a shell usable when the cluster is unreachable.
 enter = [
   "mise run //kubernetes:readonly-token || true",
   "mise run //kubernetes:cert-reminder || true",
   "mise run //talos:cert-reminder || true",
 ]
 
-# One slot, shared by every checkout on this machine: a task that disrupts a
-# node, bootstraps the cluster or replaces an administrative credential names
-# it as its `lock`, and a nested task inherits it. It serialises callers and
-# gates no health: a reset with `--wait=false` releases it before the node is
-# back, so the operator still checks recovery between disruptions.
+# One lock for every task that disrupts a node, bootstraps the cluster or
+# renews the talosconfig, shared by all checkouts on this machine. It gates no
+# health: a reset returns, and releases it, before the node is back.
 [vars]
 cluster_lock = "home-ops-main-cluster"
 
-# Shell completion runs this outside the task environment, from the caller's
-# directory.
+# Shell completion runs outside the task environment, in the caller's directory.
 [task_templates.node]
 usage = '''
+arg "<node>" help="Node name"
 complete "node" run="basename -s .yaml.j2 \"$(git rev-parse --show-toplevel)\"/talos/nodes/*/*.yaml.j2"
 '''
 
@@ -75,11 +71,10 @@ complete "node" run="basename -s .yaml.j2 \"$(git rev-parse --show-toplevel)\"/t
 hide = true
 run = "gum log -t rfc3339 -s -l"
 
-# op inject only when the render contains a 1Password reference, so
-# secretless templates skip the authentication prompt entirely. Runs in the
-# caller's directory, so callers pass template paths relative to it.
-# A helper whose stdout is data or may hold a resolved secret is `raw`: mise
-# then neither labels its output nor keeps it in a task log.
+# op inject only when the render holds a 1Password reference, so secretless
+# templates skip the prompt. Paths are relative to the caller's directory.
+# `raw` on a task keeps mise from labelling its stdout or keeping it in a task
+# log: set it wherever the output is data or may hold a secret.
 [tasks.template]
 hide = true
 raw = true
@@ -99,19 +94,17 @@ else
 fi
 '''
 
-# Task scripts are Tera templates before they are bash: keep `{{`, `{%` and
-# `{#` (as in an array length) out of them.
+# Scripts are Tera templates before they are bash: no `{{`, `{%` or `{#` in them.
 [task_config]
 cascade = true
 shell = "bash -euo pipefail -c"
 
 [monorepo]
 config_roots = ["bootstrap", "kubernetes", "talos"]
-# No project declares tools, so .mise/mise.lock stays the only lockfile.
+# Keeps .mise/mise.lock the only lockfile, and mise quiet about its 2027.6.0 default.
 lockfile = false
 
 [settings]
-# A second disruptive task fails at once, naming the holder, instead of
-# queueing to run unattended behind the first.
+# A second locked task fails at once, naming the holder, instead of queueing.
 task.lock_timeout = "0s"
 task.quiet = true

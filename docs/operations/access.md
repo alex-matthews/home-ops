@@ -34,7 +34,11 @@ The administrative `talosconfig` and `kubeconfig` carry one-year client
 certificates, and entering the checkout warns once either has 30 days or less
 left. Renew the talosconfig first, because the kubeconfig is fetched with it:
 run `mise run //talos:talosconfig` and save the new `talosconfig` to
-1Password. Then fetch the kubeconfig again with `mise run //talos:kubeconfig`.
+1Password. Then re-fetch the kubeconfig, as [bootstrap](../../bootstrap/mise.toml) does:
+
+```bash
+mise exec -- talosctl --talosconfig talosconfig kubeconfig -n <node> -f --force-context-name main .
+```
 
 `mise run //talos:talosconfig reader` creates or replaces
 `talosconfig-readonly` from the administrative file; nothing warns before it

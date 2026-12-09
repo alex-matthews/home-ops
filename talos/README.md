@@ -25,14 +25,13 @@ refactor, without treating a changed document order as automatically harmless.
 
 ## Applying
 
-A human runs `mise run //talos:validate`, which checks every node's machine
-configuration with `talosctl validate --strict`. It uses a placeholder
-schematic ID, so it checks no schematic template, and it contacts no node.
-Then run `mise run //talos:apply-node <node> --dry-run`, inspect the proposed
-effect and apply to one node. Read the affected resources back and confirm
-health before the rest; finish with a no-change dry-run on every node. Schema
-validation alone does not establish runtime effect. Plan CRI customisation
-changes as drain windows. Migrating legacy bind-mounted `/etc`
+A human runs `mise run //talos:validate`, which checks every node's render
+with `talosctl validate --strict` and contacts no node, then
+`mise run //talos:apply-node <node> --dry-run`, inspects the proposed effect
+and applies to one node. Read the affected resources back and confirm health
+before the rest; finish with a no-change dry-run on every node. Schema
+validation alone does not establish runtime effect. Plan CRI
+customisation changes as drain windows. Migrating legacy bind-mounted `/etc`
 files to `EtcFileConfig` can require a per-node reboot; verify affected
 resources before continuing.
 

@@ -28,41 +28,20 @@ for n in $nodes; do
 done
 '''
 
-# The loop swallows every answer but the already-bootstrapped one, so it stops
-# after 15 minutes and shows the last answer. Each attempt is its own task, so
-# a call that never returns is stopped while this stage still holds the lock;
-# the stage timeout is only a backstop.
 [tasks.k8s]
 hide = true
 lock = "{{ vars.cluster_lock }}"
-timeout = "16m"
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
 controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
-deadline=$((SECONDS + 900))
-until op=$(mise run //bootstrap:bootstrap-rpc "$controller" 2>&1 || true) && [[ "$op" == *"AlreadyExists"* ]]; do
-    if (( SECONDS >= deadline )); then
-        mise run //:log fatal "etcd did not report a finished bootstrap within 15 minutes" stage "$MISE_TASK_NAME" node "$controller" output "$op"
-    fi
+until op=$(talosctl -n "$controller" bootstrap 2>&1 || true) && [[ "$op" == *"AlreadyExists"* ]]; do
     mise run //:log info "Kubernetes bootstrap in progress. Retrying in 5 seconds..." stage "$MISE_TASK_NAME"
     sleep 5
 done
 '''
 
-# One attempt at the etcd bootstrap call. `exec` makes talosctl the process
-# the task timeout signals: from a terminal, mise signals only the task's own
-# process, and a client left in a command substitution would outlive it.
-[tasks.bootstrap-rpc]
-hide = true
-raw = true
-lock = "{{ vars.cluster_lock }}"
-timeout = "30s"
-usage = 'arg "<controller>" help="Control-plane endpoint to bootstrap"'
-run = 'exec talosctl -n "$usage_controller" bootstrap'
-
-# Without --direct the kubeconfig targets the stable DNS endpoint, whose
-# LoadBalancer VIP only exists after Flux reconciles the Cilium networking
-# app on a rebuild.
+# Without --direct the kubeconfig targets the stable DNS endpoint, whose VIP
+# only exists after Flux reconciles Cilium's networking on a rebuild.
 [tasks.kubeconfig]
 hide = true
 lock = "{{ vars.cluster_lock }}"
@@ -99,20 +78,13 @@ helmfile -f helmfile/apps.yaml sync --hide-notes ||
     mise run //:log fatal "Failed to sync helmfile" stage "$MISE_TASK_NAME"
 '''
 
-# Wait until nodes register as Ready=False. They only become Ready=True once
-# the CNI is healthy. Stops after 10 minutes without a registered node; the
-# task timeout, a minute longer, ends a call that never returns.
+# Wait until nodes register as Ready=False. They only become Ready=True once the CNI is healthy.
 [tasks.ready]
 hide = true
-timeout = "11m"
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
 if ! kubectl wait nodes --for=condition=Ready=True --all --timeout=10s &>/dev/null; then
-    deadline=$((SECONDS + 600))
     until kubectl wait nodes --for=condition=Ready=False --all --timeout=10s &>/dev/null; do
-        if (( SECONDS >= deadline )); then
-            mise run //:log fatal "Nodes did not register with the Kubernetes API within 10 minutes" stage "$MISE_TASK_NAME"
-        fi
         mise run //:log info "Nodes not available, waiting for nodes to be available. Retrying in 5 seconds..." stage "$MISE_TASK_NAME"
         sleep 5
     done

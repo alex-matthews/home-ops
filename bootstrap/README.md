@@ -50,21 +50,15 @@ disks are erased. Confirm maintenance mode on every node before bootstrap:
 talosctl -n <node> -e <node> version --insecure
 ```
 
-A human runs the bootstrap from the main checkout under the administrative
-profile, because the default read-only identities cannot bootstrap:
-
-```bash
-MISE_ENV=admin mise run //bootstrap:cluster
-```
-
-It follows [mise.toml](mise.toml):
+A human runs `MISE_ENV=admin mise run //bootstrap:cluster` from the main
+checkout, since the default read-only identities cannot bootstrap. It follows
+[mise.toml](mise.toml):
 
 1. Render/apply node configuration; the recognised certificate-required
    response skips an already-configured node.
-2. Bootstrap etcd and obtain a direct-node kubeconfig (the kubeconfig
-   stage's `--direct`). The etcd loop swallows failures until it sees the
-   already-bootstrapped response, and stops after 15 minutes with the last
-   one: a loop is not proof of progress. Stop and diagnose unexpected output.
+2. Bootstrap etcd and obtain a direct-node kubeconfig (`--direct`). The etcd
+   loop swallows failures until it sees the already-bootstrapped response: a
+   loop is not proof of progress. Stop and diagnose unexpected output.
 3. Apply base resources, [human-resolved bootstrap inputs](kustomize/personal)
    and [CRDs](helmfile/crds.yaml), then install the [core charts](helmfile/apps.yaml),
    including Flux Operator and its instance. Cilium installs without Hubble's
