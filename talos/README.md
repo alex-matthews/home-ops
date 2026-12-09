@@ -38,10 +38,10 @@ resources before continuing.
 ## Legacy fields and migration discipline
 
 Some `v1alpha1` fields remain coupled by migration constraints, tabled with
-their reasons in the previous version of this file (see the [retired
-documents](../docs/README.md#retired-documents)). Do not independently move kubelet, CA, service-account, cluster-name or
-endpoint configuration without checking the exact pinned version's document
-types and handlers. Preserve the kubelet bind mount supporting OpenEBS local
+their reasons in the previous version of this file
+(`git show 6987ecfc^:talos/README.md`). Do not independently move kubelet,
+CA, service-account, cluster-name or endpoint configuration without checking
+the exact pinned version's document types and handlers. Preserve the kubelet bind mount supporting OpenEBS local
 storage and paired CA certificate/key patching; a partial pair can overwrite
 its partner. That table's encoding/support observations apply only to the
 Talos version it names.

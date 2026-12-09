@@ -60,6 +60,5 @@ to rewrite its login state on refresh. A printed success is insufficient:
 LiteLLM 1.103.2 logs a failed save without raising it. Verify persistence
 through metadata and subsequent use without displaying credential contents.
 Agents do not execute this flow. The last written procedure, a one-off pod
-without probes, is in the retired `docs/operations/ai-workbench.md`
-([retrieval](../README.md#retired-documents)); check its pins against the
-current declarations before using it.
+without probes, is retired; check its pins against the current declarations
+before using it: `git show 6987ecfc^:docs/operations/ai-workbench.md`.

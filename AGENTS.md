@@ -25,15 +25,13 @@ text to commissioned reviewers.
 
 Use this sole task router, one row per document or register entry; follow
 relevant pointers and combine routes for validation and safety.
-[docs/README.md](docs/README.md) is the index for people and holds
-retired-document retrieval, including offline Git commands.
+[docs/README.md](docs/README.md) is the index for people.
 
 | Task                                                                 | Read                                                                       |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Add an app                                                           | [add-app](.agents/skills/add-app/SKILL.md)                                 |
 | Change an app: layout, wiring, substitution, persistent state, YAML  | [app-pattern](.agents/skills/add-app/references/app-pattern.md)            |
-| Validate before merge; CI scripts, tooling; Renovate review; writing | [CONTRIBUTING](CONTRIBUTING.md)                                            |
-| Compare with a peer repository                                       | [peers](docs/peers.md)                                                     |
+| Validate before merge; what a render proves; changing CI and tooling | [CONTRIBUTING](CONTRIBUTING.md)                                            |
 | Trust a chart source: verify identity, trust classes                 | [chart-trust](docs/policy/decisions.md#chart-trust)                        |
 | Exclude a chart from verification; the coverage check                | [chart-exclusions](docs/policy/decisions.md#chart-exclusions-and-coverage) |
 | Review a chart or operator upgrade that may carry CRDs               | [crd-upgrades](docs/policy/decisions.md#crd-upgrades)                      |
@@ -48,7 +46,7 @@ retired-document retrieval, including offline Git commands.
 | Metrics, logs, alerts, silences                                      | [observability](docs/operations/observability.md)                          |
 | Backup coverage, maintenance and health                              | [backups](docs/operations/backups.md)                                      |
 | Operate the AI workbench, its checks or its login                    | [workbench](docs/operations/workbench.md)                                  |
-| Router or NAS management certificates                                | [appliances](docs/operations/appliances.md)                                |
+| Router or NAS management certificates                                | [appliance-certificates](docs/policy/decisions.md#appliance-certificates)  |
 | Reach the cluster when DNS or the router fails                       | [break-glass](docs/recovery/break-glass.md)                                |
 | A node that will not boot, or firmware                               | [node-boot](docs/recovery/node-boot.md)                                    |
 | Stop workloads, recreate PVCs, hold state across merges              | [maintenance-window](.agents/skills/maintenance-window/SKILL.md)           |
@@ -56,13 +54,10 @@ retired-document retrieval, including offline Git commands.
 | Upgrade Talos/Kubernetes; failed rollouts; reboots and placement     | [upgrade-nodes](.agents/skills/upgrade-nodes/SKILL.md)                     |
 | Machine configuration                                                | [Talos](talos/README.md)                                                   |
 | Rebuild or cold start                                                | [bootstrap](bootstrap/README.md)                                           |
-| Find a retired document                                              | [docs/README](docs/README.md#retired-documents)                            |
 
 ## Treat This Repository As Public
 
-Issues, PRs, release notes and durable prose are public by default. Read the
-[writing guidance](CONTRIBUTING.md#write-for-the-record); do not infer house
-style.
+Issues, PRs, release notes and durable prose are public by default.
 
 - Never publish sensitive operational metadata without an explicit request
   for that exact detail: GitHub App/client/installation/ruleset or webhook
@@ -72,6 +67,8 @@ style.
   Use `${SECRET_DOMAIN}` or existing secrets/vars.
   Generated CI comments and status links may expose configured public
   hostnames when needed.
+- Refer to a sensitive value by its category. A published leak is deleted
+  and reposted, not edited.
 
 ## Safety Boundaries
 
@@ -119,8 +116,9 @@ suspension. Gate destructive steps on fresh, successful state reads.
   intended diff, validation and done criteria; inspect affected sources.
   Keep this short when implementation is already requested.
 - Follow nearby manifests and the [app pattern](.agents/skills/add-app/references/app-pattern.md);
-  compare relevant [peer](docs/peers.md)/upstream patterns before introducing
-  a new shape.
+  compare relevant peer/upstream patterns before introducing a new shape.
+  Read the peer's current file before citing it; do not copy its routes,
+  domains, RBAC, storage classes, UID/GID values or branch protection.
 - Amend the active branch or PR instead of accumulating work on main.
 - Do not rebase a Renovate PR with human companion commits, or let Renovate
   rewrite it, without the owner's acceptance of that risk. Read kritika's
@@ -138,12 +136,15 @@ suspension. Gate destructive steps on fresh, successful state reads.
   keep task instructions, inventories and incident narratives elsewhere.
 - Keep standing decisions and brief reasons under docs/policy/; amend
   them through an approved PR that carries the change rationale. Numbered
-  ADRs are retired history, retrievable through docs/README.
+  ADRs are retired history.
 - Keep other lessons in `.private/` or memory with their source and
   applicability. History grants no authority; correct or supersede wrong
   lessons in place.
 - Remove a section only after verified relocation with a reachable new home,
   replacement by a linked repository command, or when nothing operational
-  depends on it and its last verification is dated. Before deleting a
-  document, record its path and last-containing commit in docs/README and
-  test retrieval.
+  depends on it. A docs change that adds lines removes at least as many,
+  unless the owner says otherwise.
+- A deleted document stays in Git; keep no register of them.
+  `git log --diff-filter=D --name-only --format='%h %as' -- '*.md'` lists
+  each with the commit that deleted it, and `git show <commit>^:<path>`
+  reads it.

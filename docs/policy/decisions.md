@@ -3,9 +3,8 @@
 A register: each `##` entry is one decision, opens with the date it was
 decided (or last verified, where it is doctrine), and is linked by its anchor.
 Changing these standing choices, exceptions, deferrals or rejections requires
-an approved PR with reasons and explicit supersession. [Retired
-records](../README.md#retired-documents) remain history;
-[AGENTS](../../AGENTS.md) owns change control. Exposure decisions are in
+an approved PR with reasons and explicit supersession. Retired records
+remain history in Git; [AGENTS](../../AGENTS.md) owns change control. Exposure decisions are in
 [public surfaces](public-surfaces.md).
 
 ## Chart trust
@@ -201,7 +200,7 @@ Decided 2026-09-16, amended 2026-12-06.
 
 Each app runs its own `Cluster` from the
 [cnpg component](../../kubernetes/components/cnpg/kustomization.yaml), as
-[onedr0p](../peers.md) does, superseding the shared cluster as the default;
+[onedr0p](https://redirect.github.com/onedr0p/home-ops) does, superseding the shared cluster as the default;
 `database/postgres` retires as its consumers move. An app's owner uses the
 Secret CNPG generates and its runtime role a generated password, so neither
 lives in 1Password. Each cluster archives to its own R2 folder per major
@@ -304,6 +303,14 @@ The router and NAS use independent local DNS-01 issuance for their LAN
 management interfaces, avoiding a shared ingress key and cluster-dependent
 renewal. This is externally managed state, not a Git guarantee; credential
 and certificate operations are human-only.
+
+The NAS renews with acme.sh, its DSM deploy hook and Task Scheduler; the
+router with its own automatic DNS-01. Secure an independent management path
+before changing either. The
+[hook](https://redirect.github.com/acmesh-official/acme.sh/wiki/Synology-NAS-Guide)
+uses temporary administrative access: after an interrupted deployment, check
+that two-factor enforcement is back and that access is gone. The set-up as
+last written: `git show 6987ecfc^:docs/operations/appliance-tls.md`.
 
 ## Bypass merges
 
