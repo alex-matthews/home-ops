@@ -135,8 +135,9 @@ or alarms.
   block or exclusion per chart source and guards removals and identity
   changes; it proves declarations, not their truth. Fixtures runs the
   scripts' offline tests. Signatures advises: it verifies changed keyless
-  Cosign tag pins and skips other providers and digest-only pins. Nothing
-  looks for signing material on a source declared unsigned.
+  Cosign tag pins and skips other providers and digest-only pins. When an
+  excluded chart's pin changes it warns, and the exclusion is rechecked by
+  hand; nothing looks for signing material automatically.
 - **Model References** advises when an AI app changes: the LiteLLM models that
   Hermes and memini name, and those the virtual keys list, are served and
   allowed by the client's key.

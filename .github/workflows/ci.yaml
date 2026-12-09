@@ -4,11 +4,16 @@ name: CI
 
 # The main ruleset requires Build Success, which answers for the jobs it
 # needs. A job joins or leaves that list without a ruleset change.
+# Pull requests are checked against main only, as in the workflows this
+# replaced. Retargeting one to main starts no run, so it must not carry a
+# Build Success earned against another base; a push or a reopen earns one.
 on:
   push:
     branches:
       - main
   pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 concurrency:
@@ -47,10 +52,11 @@ jobs:
       - name: Audit workflows
         run: mise exec --no-deps -- zizmor --offline .github/workflows
 
+      # NUL-separated arguments: --files-from would skip a path starting with #.
       - name: Lint shell scripts
         run: |
-          git ls-files '*.sh' .github/tests/chart-signing/bin/yq |
-            mise exec --no-deps -- shellcheck -S warning --files-from=-
+          git ls-files -z -- '*.sh' .github/tests/chart-signing/bin/yq |
+            xargs -0 mise exec --no-deps -- shellcheck -S warning --
 
       - name: Check formatting
         run: mise exec --no-deps -- oxfmt --check . '!**/*.sops.yaml' '!**/*.sops.yml'
@@ -167,7 +173,9 @@ jobs:
             fi
             provider="$(mise exec -- yq -r '.spec.chart.spec.verify.provider // ""' "$file")"
             if [ -z "$provider" ]; then
-              echo "::notice file=$file::no verify block; nothing to verify"
+              # The template changed (unchanged ones were skipped above), so an
+              # excluded chart's pin moved: its exclusion needs a hand recheck.
+              echo "::warning file=$file::no verify block; recheck the new artifact for signing material before keeping its exclusion (add-app guide)"
               continue
             fi
             if [ "$provider" != "cosign" ]; then

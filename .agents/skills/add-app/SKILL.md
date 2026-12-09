@@ -121,9 +121,13 @@ the registry shows:
 mise exec -- cosign tree <registry>/<chart>:<tag>
 ```
 
-An empty answer is inconclusive: cosign can exit cleanly when the lookup
-itself failed. Never declare `unsigned` from it alone; confirm with the
-publisher's release process or the registry's own listing first. Then inspect any listed material and either derive the identity under
+Use `<registry>/<chart>@<digest>` when the template sets `ref.digest`: Flux
+pulls the digest even when a tag is also set. The listing is inconclusive,
+empty or not: cosign ignores a failed signature or attestation lookup and
+skips a referrer without an artifact type. Never declare `unsigned` from it
+alone; confirm with the publisher's release process or the registry's own
+listing first. Then inspect any listed material and either derive the
+identity under
 [chart trust](../../../docs/policy/decisions.md#chart-trust) and add a
 `verify` block to the template's `spec`, or record the exclusion reason in
 `home-ops/chart-verify-exclusion-reason` under the template's

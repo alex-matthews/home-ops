@@ -56,8 +56,11 @@ exclusion reason; an annotation on the HelmRelease itself declares nothing.
 Excluded manifests declare `unsigned` (no material found), `keyed-unpinned`
 (keyed material exists but no trusted key adopted), `verifier-gap` (known
 verifier limitation), or `unverifiable` (investigation found no usable chart
-signature). A publisher that stops signing needs an explicit exclusion. The
-exclusion inventory is not maintained here: the
+signature). A publisher that stops signing needs an explicit exclusion. When
+an excluded chart's pin changes, recheck the new artifact for signing
+material with the [add-app guide](../../.agents/skills/add-app/SKILL.md)
+before carrying the exclusion forward; Signatures warns on that pull
+request. The exclusion inventory is not maintained here: the
 [inventory script](../../.github/scripts/chart-signing-inventory.sh) derives
 it from the manifests.
 
