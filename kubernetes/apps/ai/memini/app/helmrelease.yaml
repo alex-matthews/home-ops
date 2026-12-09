@@ -19,8 +19,6 @@ spec:
     controllers:
       main:
         type: deployment
-        # Held while its data moves to memini-postgres.
-        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -28,6 +26,13 @@ spec:
             env:
               MEMINI_API_KEYS_FILE: /etc/memini/api-keys.yaml
               MEMINI_BACKEND: postgres
+              # memini migrates its schema on every start, so it connects as
+              # the database owner.
+              MEMINI_POSTGRES_DSN:
+                valueFrom:
+                  secretKeyRef:
+                    name: memini-postgres-app
+                    key: uri
               MEMINI_EMBED_BASE_URL: http://text-embeddings-inference.ai.svc.cluster.local:8080/v1
               MEMINI_EMBED_MODEL: BAAI/bge-small-en-v1.5
               MEMINI_EMBED_DIMS: "384"
@@ -84,9 +89,6 @@ spec:
               # Per-prompt hook recalls skip the CPU reranker; explicit recalls
               # use it.
               MEMINI_RERANK_PROMPT: "false"
-            envFrom:
-              - secretRef:
-                  name: "{{ .Release.Name }}-secret"
             resources:
               requests:
                 cpu: 25m
