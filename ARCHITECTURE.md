@@ -67,10 +67,11 @@ kubernetes/
 
 Flux Operator generates the root Kustomization, `flux-system`, from the
 [FluxInstance](kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml);
-no file declares it. It selects `kubernetes/apps`, and the FluxInstance's
-values carry its settings as patches. Each namespace directory's
-`kustomization.yaml` gathers its apps' Flux Kustomizations and may include
-shared components.
+no file declares it. It selects `kubernetes/apps`, and moving that path
+prunes whatever the new one stops building, so a move follows the
+[maintenance skill](.agents/skills/maintenance-window/SKILL.md#moving-the-flux-root).
+Each namespace directory's `kustomization.yaml` gathers its apps' Flux
+Kustomizations and may include shared components.
 
 An app's effective configuration is assembled from four inputs, and only the
 first lives in its own directory:
@@ -94,11 +95,7 @@ first lives in its own directory:
 - **Parent patches from the root Kustomization**, declared in the
   FluxInstance's values, which give child Kustomizations decryption and
   retry settings and set install and upgrade policies on nested
-  HelmReleases. The same values give the root decryption, which the SOPS
-  component needs, and `deletionPolicy: Orphan`, so deleting the root
-  deletes no child. Moving the root's path is not covered: it prunes
-  whatever the new path stops building, so a rollback follows the comment
-  at the FluxInstance's `sync.path`, never a plain revert.
+  HelmReleases.
 
 For anyone editing or reviewing, the consequence is that a HelmRelease
 cannot be read in isolation, and a change to a shared component or parent

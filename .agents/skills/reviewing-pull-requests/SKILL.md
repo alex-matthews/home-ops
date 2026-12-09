@@ -137,11 +137,11 @@ anything here depends on it. Search `kubernetes/` for:
   cross-namespace DNS (`<name>.<namespace>.svc.cluster.local`), selectors,
   and Flux `dependsOn` and `healthChecks`;
 - **a value, flag or CRD field**: the HelmRelease `values`, `valuesFrom`,
-  `postRenderers`, kustomize patches, including those the root
-  Kustomization applies to every HelmRelease (`RemediateOnFailure`,
-  `crds: CreateReplace`), which the flux-instance HelmRelease's values
-  declare, and the custom resources other apps create from the
-  dependency's CRDs (`apiVersion: <group>`).
+  `postRenderers`, kustomize patches, including those the parent
+  Kustomization, set in the flux-instance HelmRelease, applies to every
+  HelmRelease (`RemediateOnFailure`, `crds: CreateReplace`), and the
+  custom resources other apps create from the dependency's CRDs
+  (`apiVersion: <group>`).
 
 An app configured through its own UI keeps that configuration on its
 volume, not in git, so a search of this repository proves nothing about

@@ -32,23 +32,7 @@ spec:
       sync:
         url: https://github.com/alex-matthews/home-ops
         ref: refs/heads/main
-        # The root prunes what this path stops building: every child
-        # Kustomization, and each child then prunes its workloads and claims.
-        # deletionPolicy: Orphan below does not cover that, and Helm
-        # remediation can put back an earlier release's path with pruning on,
-        # whatever the live root showed a moment ago. So never move this path,
-        # or restore kubernetes/flux/, with a plain revert. In order:
-        # 1. Land a commit that keeps this path and patches the root's
-        #    /spec/prune to false, while Git holds no other root directory.
-        # 2. Wait until the flux-instance HelmRelease and the FluxInstance are
-        #    Ready at their new generations, then confirm the live root is on
-        #    this path with pruning off. If that upgrade cannot settle, stop.
-        # 3. Only then add the other directory and select it, in a commit that
-        #    keeps prune false and drops the operation below that adds
-        #    /spec/patches: it would replace the restored parent's own patches,
-        #    and the children would lose decryption and the Helm defaults.
-        # 4. Re-enable pruning once the root's inventory holds nothing but the
-        #    new parent and that parent owns the children at that revision.
+        # Moving this path can prune every child: .agents/skills/maintenance-window
         path: kubernetes/apps
         interval: 1h
       kustomize:
