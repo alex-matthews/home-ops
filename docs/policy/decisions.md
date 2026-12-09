@@ -314,12 +314,13 @@ of a bypass, never a real failed check, with one exception: a pull request
 that moves the Flux cluster root, which Konflate cannot render because it
 rejects a base and head with different cluster roots. That needs Build
 Success, including the whole-tree Flate render, plus captured child
-Kustomization UIDs and owner labels before merge and compared after. Build Success runs on GitHub and
-must still pass, so the missing check is Konflate's. Obtain exact approval,
-run matching [local checks](../../CONTRIBUTING.md#validate-locally),
-including the flate render and the image diff Konflate would have made,
-record commands/results and reason, then observe CI and Flux at the merged
-revision. Include workflow checks for workflow/Renovate changes. A low-risk
-docs-only direct-main change is a separate exceptional approval, with
-formatting and a recorded reason; changed operational instructions still
-need verification.
+Kustomization UIDs and owner labels before merge and compared after. Build
+Success runs on GitHub and must still pass, so the missing check is
+Konflate's. Obtain exact approval, run matching
+[local checks](../../CONTRIBUTING.md#validate-locally), including the flate
+render and the image diff Konflate would have made, verify that every newly
+referenced image resolves in its registry, record commands/results and
+reason, then observe CI and Flux at the merged revision. Include workflow
+checks for workflow/Renovate changes. A low-risk docs-only direct-main
+change is a separate exceptional approval, with formatting and a recorded
+reason; changed operational instructions still need verification.
