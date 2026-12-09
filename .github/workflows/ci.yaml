@@ -188,14 +188,20 @@ jobs:
               echo "::warning file=$file::no ref.tag; only tag pins are checked"
               continue
             fi
-            # external-secrets and upstream external-dns verify only the legacy
-            # way: external-secrets' bundle is a provenance attestation, which
-            # cosign 3.1.6 rejects, and registry.k8s.io publishes no new-format
-            # bundle. Drop each once it publishes a signing bundle.
-            format_args=()
+            # external-secrets signs its chart the legacy way only; its bundle
+            # is a provenance attestation, which cosign 3.1.6 rejects. Drop
+            # this once it publishes a signing bundle.
+            # Upstream external-dns has bundles, so source-controller 1.10.2
+            # verifies those and never its legacy signature. They are
+            # attestations, which `cosign verify` skips: check the promotion
+            # attestation, the one the pinned identity signs.
+            verify_args=(verify)
             case "$url" in
-              ghcr.io/external-secrets/charts/external-secrets | registry.k8s.io/external-dns/charts/external-dns)
-                format_args=(--new-bundle-format=false)
+              ghcr.io/external-secrets/charts/external-secrets)
+                verify_args=(verify --new-bundle-format=false)
+                ;;
+              registry.k8s.io/external-dns/charts/external-dns)
+                verify_args=(verify-attestation --type https://k8s.io/promo-tools/promotion/v1)
                 ;;
             esac
             count="$(mise exec -- yq -r '.spec.chart.spec.verify.matchOIDCIdentity | length' "$file")"
@@ -203,7 +209,7 @@ jobs:
             for i in $(seq 0 $((count - 1))); do
               issuer="$(mise exec -- yq -r ".spec.chart.spec.verify.matchOIDCIdentity[$i].issuer" "$file")"
               subject="$(mise exec -- yq -r ".spec.chart.spec.verify.matchOIDCIdentity[$i].subject" "$file")"
-              if mise exec -- cosign verify "${format_args[@]}" \
+              if mise exec -- cosign "${verify_args[@]}" \
                   --certificate-oidc-issuer-regexp "$issuer" \
                   --certificate-identity-regexp "$subject" \
                   "$url:$tag" > /dev/null 2> cosign.err; then

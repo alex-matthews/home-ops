@@ -8,16 +8,19 @@
 set -euo pipefail
 
 ANNOTATION_REASON=home-ops/chart-verify-exclusion-reason
-# Recognize the configured mirror signer offline, not the registry URL.
+# Recognize the configured mirror and registry-promoter signers offline, not
+# the registry URL. Both are mirror custody under the chart-trust policy.
 export MIRROR_ISSUER='^https://token\.actions\.githubusercontent\.com$'
 export MIRROR_SUBJECT='^https://github\.com/home-operations/charts-mirror/\.github/workflows/app-builder\.yaml@refs/heads/main$'
+export PROMOTER_ISSUER='^https://accounts\.google\.com$'
+export PROMOTER_SUBJECT='^krel-trust@k8s-releng-prod\.iam\.gserviceaccount\.com$'
 tool() {
   if [ -n "${CHART_SIGNING_TOOLS:-}" ]; then "$CHART_SIGNING_TOOLS/$1" "${@:2}"; else mise exec -- "$@"; fi
 }
 
 # A source is the inline OCIRepository chart template of a helmrelease.yaml.
 rows="$(for file in $(find kubernetes -name helmrelease.yaml | sort); do
-  tool yq -o=json -I=0 "select(.spec.chart.kind == \"OCIRepository\") | .spec.chart | [\"$file\", .spec.url, (.spec.ref.tag // .spec.ref.digest // \"\"), (.spec.verify != null), (.metadata.annotations[\"$ANNOTATION_REASON\"] // \"undeclared\"), ([.spec.verify.matchOIDCIdentity[]?.subject] | join(\" \")), (.spec.verify.provider == \"cosign\" and ([.spec.verify.matchOIDCIdentity[]? | select(.issuer == strenv(MIRROR_ISSUER) and .subject == strenv(MIRROR_SUBJECT))] | length > 0))] | @tsv" -r "$file"
+  tool yq -o=json -I=0 "select(.spec.chart.kind == \"OCIRepository\") | .spec.chart | [\"$file\", .spec.url, (.spec.ref.tag // .spec.ref.digest // \"\"), (.spec.verify != null), (.metadata.annotations[\"$ANNOTATION_REASON\"] // \"undeclared\"), ([.spec.verify.matchOIDCIdentity[]?.subject] | join(\" \")), (.spec.verify.provider == \"cosign\" and ([.spec.verify.matchOIDCIdentity[]? | select((.issuer == strenv(MIRROR_ISSUER) and .subject == strenv(MIRROR_SUBJECT)) or (.issuer == strenv(PROMOTER_ISSUER) and .subject == strenv(PROMOTER_SUBJECT)))] | length > 0))] | @tsv" -r "$file"
 done | awk -F'\t' 'BEGIN { OFS = "\t" } $1 == "" { next } { if ($4 == "true") print $1, $2, $3, "verified", $6, ($7 == "true" ? "mirror custody" : ""); else print $1, $2, $3, $5, "", "" }')"
 
 if [ "${1:-}" = "--tsv" ]; then printf '%s\n' "$rows"; exit 0; fi
