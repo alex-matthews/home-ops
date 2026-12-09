@@ -50,7 +50,14 @@ disks are erased. Confirm maintenance mode on every node before bootstrap:
 talosctl -n <node> -e <node> version --insecure
 ```
 
-The human-run `mise run //bootstrap:cluster` follows [mise.toml](mise.toml):
+A human runs the bootstrap from the main checkout under the administrative
+profile, because the default read-only identities cannot bootstrap:
+
+```bash
+MISE_ENV=admin mise run //bootstrap:cluster
+```
+
+It follows [mise.toml](mise.toml):
 
 1. Render/apply node configuration; the recognised certificate-required
    response skips an already-configured node.

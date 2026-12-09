@@ -29,10 +29,12 @@ done
 '''
 
 # The loop swallows every answer but the already-bootstrapped one, so it stops
-# after 15 minutes and shows the last answer.
+# after 15 minutes and shows the last answer. The task timeout, a minute
+# longer, ends a call that never returns.
 [tasks.k8s]
 hide = true
 lock = "{{ vars.cluster_lock }}"
+timeout = "16m"
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
 controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
@@ -86,9 +88,11 @@ helmfile -f helmfile/apps.yaml sync --hide-notes ||
 '''
 
 # Wait until nodes register as Ready=False. They only become Ready=True once
-# the CNI is healthy. Stops after 10 minutes without a registered node.
+# the CNI is healthy. Stops after 10 minutes without a registered node; the
+# task timeout, a minute longer, ends a call that never returns.
 [tasks.ready]
 hide = true
+timeout = "11m"
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
 if ! kubectl wait nodes --for=condition=Ready=True --all --timeout=10s &>/dev/null; then

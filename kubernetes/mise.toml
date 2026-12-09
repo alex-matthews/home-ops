@@ -85,6 +85,7 @@ done
 
 [tasks.view-secret]
 description = "View a secret"
+raw = true
 usage = '''
 arg "<ns>" help="Namespace of the secret"
 arg "<secret>" help="Name of the secret"
@@ -108,5 +109,6 @@ fi
 
 [tasks.render-local-ks]
 hide = true
+raw = true
 extends = "ks"
 run = 'flate build ks --namespace "$usage_ns" --output yaml "$usage_ks"'

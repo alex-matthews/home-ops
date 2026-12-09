@@ -78,8 +78,11 @@ run = "gum log -t rfc3339 -s -l"
 # op inject only when the render contains a 1Password reference, so
 # secretless templates skip the authentication prompt entirely. Runs in the
 # caller's directory, so callers pass template paths relative to it.
+# A helper whose stdout is data or may hold a resolved secret is `raw`: mise
+# then neither labels its output nor keeps it in a task log.
 [tasks.template]
 hide = true
+raw = true
 dir = "{{ cwd }}"
 usage = '''
 arg "<file>" help="Template path, or - for stdin"
@@ -108,7 +111,7 @@ config_roots = ["bootstrap", "kubernetes", "talos"]
 lockfile = false
 
 [settings]
-# A second disruptive task fails, naming the holder, instead of queueing to
-# run unattended behind the first.
-task.lock_timeout = "10s"
+# A second disruptive task fails at once, naming the holder, instead of
+# queueing to run unattended behind the first.
+task.lock_timeout = "0s"
 task.quiet = true
