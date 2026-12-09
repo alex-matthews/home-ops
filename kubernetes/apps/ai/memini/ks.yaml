@@ -52,6 +52,8 @@ kind: Kustomization
 metadata:
   name: memini
 spec:
+  dependsOn:
+    - name: memini-database
   interval: 1h
   path: ./kubernetes/apps/ai/memini/app
   postBuild:
