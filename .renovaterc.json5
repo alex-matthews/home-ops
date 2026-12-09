@@ -10,6 +10,9 @@
   // never gets checks here because every required workflow triggers only on
   // pull_request, so branch automerge waits forever (#1990 dropped this).
   automergeType: "pr",
+  // The main ruleset does not require up-to-date branches, and `auto` would
+  // still rebase every automerge PR each time main moves
+  rebaseWhen: "conflicted",
   lockFileMaintenance: {
     enabled: true,
     schedule: ["before 6am on the first day of the month"],
@@ -39,16 +42,17 @@
     {
       description: "Auto-merge trusted OCI digests",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/home-operations/"],
+      matchPackageNames: ["/^ghcr\\.io\\/home-operations\\//"],
       matchUpdateTypes: ["digest"],
       automerge: true,
     },
     {
-      description: "Auto-merge high-cadence OCI packages weekly",
+      description: "Auto-merge high-cadence OCI packages weekly; rebased when behind; a merge inside the check window is caught by Flate on main",
       matchDatasources: ["docker"],
       matchPackageNames: ["/kube-prometheus-stack/"],
       matchUpdateTypes: ["minor", "patch"],
       automerge: true,
+      rebaseWhen: "behind-base-branch",
       schedule: ["before 6am on Monday"],
     },
     {
@@ -58,6 +62,12 @@
       matchCurrentVersion: "!/^v?0\\./",
       automerge: true,
       minimumReleaseAge: "3 days",
+    },
+    {
+      description: "Keep the two actions that handle the Renovate App's key manual",
+      matchManagers: ["github-actions"],
+      matchPackageNames: ["actions/create-github-app-token", "renovatebot/github-action"],
+      automerge: false,
     },
     {
       description: "Auto-merge oxfmt: Lint checks the whole tree with the new version, so one that would reformat a file fails",
@@ -72,6 +82,13 @@
       matchDatasources: ["custom.grafana-dashboards"],
       matchUpdateTypes: ["major"],
       automerge: true,
+    },
+    {
+      description: "Auto-merge Renovate presets; no check resolves the new tag's files, so let a broken release age out first",
+      matchManagers: ["renovate-config"],
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: true,
+      minimumReleaseAge: "3 days",
     },
     // Groups
     {
