@@ -200,10 +200,9 @@ Decided 2026-09-16, amended 2026-12-06.
 
 Each app runs its own `Cluster` from the
 [cnpg component](../../kubernetes/components/cnpg/kustomization.yaml), as
-[onedr0p](https://redirect.github.com/onedr0p/home-ops) does, superseding the shared cluster as the default;
-`database/postgres` retires as its consumers move. An app's owner uses the
-Secret CNPG generates and its runtime role a generated password, so neither
-lives in 1Password. Each cluster archives to its own R2 folder per major
+[onedr0p](https://redirect.github.com/onedr0p/home-ops) does. An app's owner
+uses the Secret CNPG generates and its runtime role a generated password,
+so neither lives in 1Password. Each cluster archives to its own R2 folder per major
 version, `s3://cnpg/<app>/pg<major>/`: one repository, not the two of [data
 protection](#data-protection).
 
