@@ -38,7 +38,7 @@ lefthook = "2.3.2"
 # Lints the bash scripts CI runs (.github/scripts, tests); run via `mise exec -- shellcheck`.
 shellcheck = "0.12.0"
 sops = "3.13.3"
-talosctl = "1.14.5"
+talosctl = "1.14.8"
 yq = "4.54.3"
 zizmor = "1.33.1"
 
