@@ -8,6 +8,8 @@ spec:
   components:
     - ../../../../components/cnpg
     - ../../../../components/cnpg/initdb
+  # Removing this Kustomization leaves the database and its claims.
+  deletionPolicy: Orphan
   dependsOn:
     - name: cloudnative-pg
       namespace: cnpg-system
