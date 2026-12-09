@@ -1,8 +1,8 @@
 # Restore PostgreSQL
 
 Verified 2026-10-05 against the repository at `main`. The drill steps were
-followed on 2026-12-06, restoring kritika's `pg18` archive to a restore
-point.
+followed on 2026-12-06 and 2026-12-09, restoring kritika's and memini's
+`pg18` archives to restore points.
 
 [Policy](../../../../docs/policy/decisions.md#postgresql) owns the
 cluster and durability choices; [access](../../../../docs/operations/access.md)
@@ -47,7 +47,9 @@ For an approved drill:
    and libraries. Omit top-level WAL-archiver `plugins`, retaining the
    external-source plugin; the drill must not write to the source archive.
    Without them CNPG still reports `ContinuousArchiving=True` but uploads
-   nothing. A named `recoveryTarget` also needs the base `backupID`.
+   nothing. A named `recoveryTarget` also needs the base backup, as
+   `recoveryTarget.backupID`: the Backup's `status.backupId` (such as
+   `20261209T000619`), not the Backup's name.
 3. Check available extensions (`pg_available_extensions`) and restored
    per-database versions (`pg_extension`), health, marker, databases, roles
    and row counts; unlogged tables come back empty. Record the selected
