@@ -8,23 +8,9 @@ spec:
   images:
     - major: 18
       image: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
-      extensions:
-        # The vchord image uses the base image's install tree, not CNPG's
-        # extension-image layout, so its paths must be named.
-        - name: vchord
-          image:
-            reference: ghcr.io/home-operations/vchord:1.5.0@sha256:97b4a1aa15b65c29fa97e84b4270cb235e7bd39e80d4a4b2e91d9fa17997566d
-          dynamic_library_path:
-            - /usr/lib/postgresql/18/lib
-          extension_control_path:
-            - /usr/share/postgresql/18
     - major: 19
       image: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie
       extensions:
         - name: vchord
           image:
-            reference: ghcr.io/home-operations/vchord:1.5.0@sha256:97b4a1aa15b65c29fa97e84b4270cb235e7bd39e80d4a4b2e91d9fa17997566d
-          dynamic_library_path:
-            - /usr/lib/postgresql/19/lib
-          extension_control_path:
-            - /usr/share/postgresql/19
+            reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-19@sha256:b153163e0c6d131f946849c9fb18b4e40bd5da375d83585a0bcc45af84c0893f

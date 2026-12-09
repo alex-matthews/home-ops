@@ -11,4 +11,3 @@ spec:
   login: true
   passwordSecret:
     name: kritika-postgres-runtime
-  databaseRoleReclaimPolicy: retain

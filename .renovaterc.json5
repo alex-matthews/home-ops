@@ -93,7 +93,7 @@
     {
       description: "Review vchord digest updates manually because they restart database instances",
       matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/home-operations/vchord"],
+      matchPackageNames: ["ghcr.io/pgsty/cnpg/vchord"],
       matchUpdateTypes: ["digest"],
       schedule: ["before 6am on Monday"],
       automerge: false,
@@ -197,6 +197,13 @@
       matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
       matchUpdateTypes: ["major"],
       enabled: false,
+    },
+    {
+      description: "Database extension versions omit the Postgres major suffix of the pgsty tags",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/pgsty/cnpg/vchord"],
+      matchFileNames: ["**/database.yaml"],
+      extractVersion: "^(?<version>\\d+\\.\\d+\\.\\d+)-\\d+$",
     },
     // Labels: update type
     {
