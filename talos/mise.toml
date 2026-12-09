@@ -1,0 +1,192 @@
+[tasks.apply-node]
+description = "Apply Talos config to a node"
+extends = "node"
+raw = true
+usage = 'arg "[args]" var=#true help="Extra arguments for talosctl apply-config"'
+confirm = { message = "Apply Talos config to {{ usage.node }}?", default = "no" }
+lock = "{{ vars.cluster_lock }}"
+run = '''
+eval "args=(${usage_args:-})"
+config="$(mise run //talos:render-config "$usage_node")"
+printf '%s\n' "$config" | talosctl -n "$usage_node" apply-config -f /dev/stdin ${args[@]+"${args[@]}"}
+'''
+
+[tasks.download-image]
+description = "Download Talos machine image"
+usage = '''
+arg "<version>" help="Talos version"
+arg "[node]" help="Node whose schematic to use, instead of the shared schematic"
+'''
+run = '''
+schematic="$(mise run //talos:schematic-id "${usage_node:-}")"
+curl -fL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors --progress-bar \
+    -o "talos-${usage_version}-${schematic:0:8}.iso" \
+    "https://factory.talos.dev/image/${schematic}/${usage_version}/metal-amd64.iso"
+mise run //:log info "Downloaded Talos" version "$usage_version" schematic "$schematic"
+'''
+
+[tasks.reboot-node]
+description = "Reboot a node; cordons and drains first so the kubelet shutdown does not reschedule onto it"
+extends = "node"
+confirm = { message = "Reboot node {{ usage.node }}?", default = "no" }
+lock = "{{ vars.cluster_lock }}"
+run = '''
+kubectl cordon "$usage_node"
+kubectl drain "$usage_node" --ignore-daemonsets --delete-emptydir-data --timeout=10m
+talosctl -n "$usage_node" reboot
+kubectl uncordon "$usage_node"
+'''
+
+[tasks.render-config]
+description = "Render Talos config for a node"
+extends = "node"
+raw = true
+run = '''
+schematic="$(mise run //talos:schematic-id "$usage_node")"
+role="controlplane"
+[[ ! -f "nodes/workers/${usage_node}.yaml.j2" ]] || role="workers"
+cluster="$(mise run //:template cluster.yaml.j2 -D "schematic=${schematic}")"
+role_patch="$(mise run //:template "${role}.yaml.j2")"
+node_patch="$(mise run //:template "nodes/${role}/${usage_node}.yaml.j2")"
+talosctl machineconfig patch <(printf '%s\n' "$cluster") \
+    -p @<(printf '%s\n' "$role_patch") \
+    -p @<(printf '%s\n' "$node_patch")
+'''
+
+# Every node's mounts are read before the first reset: a failed read, a table
+# with no rows or an RBD mapping on any node stops the task.
+[tasks.reset-cluster]
+description = "Reset all nodes; refuses while any node still maps an RBD volume"
+usage = '''
+flag "--force" bool_value=#true default=#false help="Wipe every partition, not only STATE and EPHEMERAL"
+arg "[args]" var=#true help="Extra arguments for talosctl reset"
+'''
+confirm = { message = "Reset all nodes{% if usage.force == 'true' %} with a full wipe{% endif %}?", yes = "Reset", no = "Cancel", default = "no" }
+lock = "{{ vars.cluster_lock }}"
+run = '''
+eval "args=(${usage_args:-})"
+nodes="$(talosctl config info -o yaml | yq -r '.nodes[]')"
+for node in $nodes; do
+    if ! mounts="$(talosctl -n "$node" mounts)" || [[ "$mounts" != *$'\n'* ]]; then
+        mise run //:log fatal "Could not read the node's mounts, so no node was reset; stop and follow the recovery steps in bootstrap/README.md before another reset" node "$node"
+    fi
+    [[ "$mounts" != *"/dev/rbd"* ]] ||
+        mise run //:log fatal "Node still maps Ceph RBD volumes; drain all nodes first so no reset wipes the monitors under another node's mounts" node "$node"
+done
+for node in $nodes; do
+    mise --yes run //talos:reset-node "$node" --force="$usage_force" ${args[@]+"${args[@]}"}
+done
+'''
+
+[tasks.reset-node]
+description = "Reset a node"
+extends = "node"
+usage = '''
+flag "--force" bool_value=#true default=#false help="Wipe every partition, not only STATE and EPHEMERAL"
+arg "[args]" var=#true help="Extra arguments for talosctl reset"
+'''
+confirm = { message = "Reset node {{ usage.node }}{% if usage.force == 'true' %} with a full wipe{% endif %}?", yes = "Reset", no = "Cancel", default = "no" }
+lock = "{{ vars.cluster_lock }}"
+run = '''
+eval "args=(${usage_args:-})"
+wipe=(--system-labels-to-wipe STATE --system-labels-to-wipe EPHEMERAL)
+[[ "$usage_force" != "true" ]] || wipe=()
+mise run //:log info "Resetting node" node "$usage_node" fullWipe "$usage_force"
+talosctl -n "$usage_node" reset --reboot --wait=false --graceful=false \
+    ${wipe[@]+"${wipe[@]}"} ${args[@]+"${args[@]}"}
+'''
+
+[tasks.shutdown-node]
+description = "Shutdown a node"
+extends = "node"
+usage = 'arg "[args]" var=#true help="Extra arguments for talosctl shutdown"'
+confirm = { message = "Shutdown node {{ usage.node }}?", default = "no" }
+lock = "{{ vars.cluster_lock }}"
+run = '''
+eval "args=(${usage_args:-})"
+talosctl -n "$usage_node" shutdown --force ${args[@]+"${args[@]}"}
+'''
+
+# `config new` copies only the endpoints, so the new file is given every node
+# and endpoint of the administrative one, then tried before it replaces `out`.
+[tasks.talosconfig]
+description = "Renew a Talos client certificate from the administrative talosconfig: admin (talosconfig) or reader (talosconfig-readonly)"
+usage = 'arg "[role]" help="Role of the new certificate" default="admin" { choices "admin" "reader"; }'
+confirm = { message = "Renew the Talos {{ usage.role }} client certificate?", default = "no" }
+lock = "{{ vars.cluster_lock }}"
+run = '''
+admin="$MISE_MONOREPO_ROOT/talosconfig"
+out="$admin"
+[[ "$usage_role" == "admin" ]] || out="$admin-readonly"
+[[ -f "$admin" ]] || mise run //:log fatal "The administrative talosconfig mints both roles; not found" path "$admin"
+info="$(talosctl --talosconfig "$admin" config info -o yaml)"
+nodes="$(yq -r '.nodes | join(" ")' <<<"$info")"
+endpoints="$(yq -r '.endpoints | join(" ")' <<<"$info")"
+[[ -n "$nodes" && -n "$endpoints" ]] || mise run //:log fatal "The talosconfig lists no nodes or endpoints"
+tmpd="$(mktemp -d)"
+trap 'rm -rf "$tmpd"' EXIT
+new="$tmpd/talosconfig"
+talosctl --talosconfig "$admin" -n "${endpoints%% *}" config new "$new" --roles "os:${usage_role}" --crt-ttl 8760h
+talosctl --talosconfig "$new" config node $nodes
+talosctl --talosconfig "$new" config endpoint $endpoints
+talosctl --talosconfig "$new" -n "${endpoints%% *}" version >/dev/null
+[[ ! -f "$out" ]] || cp "$out" "$out.bak.$(date +%Y%m%d%H%M%S)"
+mv "$new" "$out"
+talosctl --talosconfig "$out" config info -o yaml | yq -r '"certNotAfter=" + .certNotAfter'
+[[ "$usage_role" != "admin" ]] || mise run //:log warn "Save the new talosconfig to 1Password; a new Mac restores it from there"
+'''
+
+[tasks.upgrade-k8s]
+description = "Upgrade Kubernetes version on the cluster"
+usage = 'arg "<version>" help="Kubernetes version"'
+confirm = { message = "Upgrade Kubernetes to {{ usage.version }}?", default = "no" }
+lock = "{{ vars.cluster_lock }}"
+run = '''
+controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
+talosctl -n "$controller" upgrade-k8s --to "$usage_version"
+'''
+
+[tasks.upgrade-node]
+description = "Upgrade Talos version on a node"
+extends = "node"
+usage = 'arg "[args]" var=#true help="Extra arguments for talosctl upgrade"'
+confirm = { message = "Upgrade node {{ usage.node }}?", default = "no" }
+lock = "{{ vars.cluster_lock }}"
+run = '''
+eval "args=(${usage_args:-})"
+image="$(mise run //talos:render-config "$usage_node" | yq -r -e 'select(.kind == "UnattendedInstallConfig") | .installer.image')"
+talosctl -n "$usage_node" upgrade -i "$image" --timeout=10m ${args[@]+"${args[@]}"}
+'''
+
+# Renders as apply-node does, so a human runs it; it contacts no node.
+[tasks.validate]
+description = "Validate every node's rendered config with talosctl validate --strict"
+run = '''
+for node in nodes/*/*.yaml.j2; do
+    mise run //talos:render-config "$(basename "$node" .yaml.j2)" | talosctl validate --strict --mode metal --config /dev/stdin
+done
+'''
+
+# Run by the mise enter hook: silent unless the administrative talosconfig,
+# which everything else is minted from, has 30 days or less left.
+[tasks.cert-reminder]
+hide = true
+run = '''
+talosconfig="$MISE_MONOREPO_ROOT/talosconfig"
+[[ -f "$talosconfig" ]] || exit 0
+not_after="$(talosctl --talosconfig "$talosconfig" config info -o yaml 2>/dev/null | yq -r '.certNotAfter')" || exit 0
+days_left="$(jq -nr --arg d "$not_after" '(($d + "T00:00:00Z" | fromdateiso8601) - now) / 86400 | floor' 2>/dev/null)" || exit 0
+(( days_left > 30 )) || mise run //:log warn "Talos client certificate expires soon; run: mise run //talos:talosconfig" daysLeft "$days_left"
+'''
+
+# The id is checked so a failed factory answer never reaches an image reference.
+[tasks.schematic-id]
+hide = true
+raw = true
+usage = 'arg "[node]" help="Node with its own schematic under schematics/"'
+run = '''
+file="schematics/${usage_node:-}.yaml.j2"
+[[ -f "$file" ]] || file="schematic.yaml.j2"
+schematic="$(mise run //:template "$file")"
+printf '%s\n' "$schematic" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -er '.id | select(test("^[0-9a-f]{64}$"))'
+'''

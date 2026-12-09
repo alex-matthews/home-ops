@@ -1,0 +1,92 @@
+[tasks.cluster]
+description = "Bootstrap a Talos & Kubernetes cluster end-to-end"
+confirm = { message = "Bootstrap cluster?", default = "no" }
+lock = "{{ vars.cluster_lock }}"
+run = [
+  { task = ":nodes" },
+  { task = ":k8s" },
+  { task = ":kubeconfig", args = ["--direct"] },
+  { task = ":base" },
+  { task = ":apps" },
+  { task = ":kubeconfig" },
+]
+
+[tasks.nodes]
+hide = true
+lock = "{{ vars.cluster_lock }}"
+run = '''
+mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
+nodes="$(talosctl config info -o yaml | yq -r -e '.nodes | join (" ")')"
+for n in $nodes; do
+    if ! op=$(mise --yes run //talos:apply-node "$n" --insecure 2>&1); then
+        if [[ "$op" == *"certificate required"* ]]; then
+            mise run //:log info "Talos already configured, skipping apply of config" stage "$MISE_TASK_NAME" node "$n"
+            continue
+        fi
+        mise run //:log fatal "Failed to apply Talos configuration" stage "$MISE_TASK_NAME" node "$n" output "$op"
+    fi
+done
+'''
+
+[tasks.k8s]
+hide = true
+lock = "{{ vars.cluster_lock }}"
+run = '''
+mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
+controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
+until op=$(talosctl -n "$controller" bootstrap 2>&1 || true) && [[ "$op" == *"AlreadyExists"* ]]; do
+    mise run //:log info "Kubernetes bootstrap in progress. Retrying in 5 seconds..." stage "$MISE_TASK_NAME"
+    sleep 5
+done
+'''
+
+# Without --direct the kubeconfig targets the stable DNS endpoint, whose VIP
+# only exists after Flux reconciles Cilium's networking on a rebuild.
+[tasks.kubeconfig]
+hide = true
+lock = "{{ vars.cluster_lock }}"
+usage = 'flag "--direct" help="Point the kubeconfig at a single controller instead of the Cilium VIP"'
+run = '''
+mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
+controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
+talosctl kubeconfig -n "$controller" -f --force-context-name main "$MISE_MONOREPO_ROOT" ||
+    mise run //:log fatal "Failed to fetch kubeconfig" stage "$MISE_TASK_NAME"
+if [[ "${usage_direct:-false}" == "true" ]]; then
+    kubectl config set-cluster main --server "https://${controller}:6443" ||
+        mise run //:log fatal "Failed to set kubectl cluster server address" stage "$MISE_TASK_NAME"
+fi
+'''
+
+[tasks.base]
+hide = true
+depends = [":ready"]
+lock = "{{ vars.cluster_lock }}"
+run = '''
+mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
+kustomize build kustomize/personal | mise run //:template - | kubectl apply --server-side --force-conflicts -f - ||
+    mise run //:log fatal "Failed to apply personal manifests" stage "$MISE_TASK_NAME"
+helmfile -f helmfile/crds.yaml template -q | yq ea -r -e 'select(.kind == "CustomResourceDefinition")' | kubectl apply --server-side --force-conflicts -f - ||
+    mise run //:log fatal "Failed to apply base crds" stage "$MISE_TASK_NAME"
+'''
+
+[tasks.apps]
+hide = true
+lock = "{{ vars.cluster_lock }}"
+run = '''
+mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
+helmfile -f helmfile/apps.yaml sync --hide-notes ||
+    mise run //:log fatal "Failed to sync helmfile" stage "$MISE_TASK_NAME"
+'''
+
+# Wait until nodes register as Ready=False. They only become Ready=True once the CNI is healthy.
+[tasks.ready]
+hide = true
+run = '''
+mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
+if ! kubectl wait nodes --for=condition=Ready=True --all --timeout=10s &>/dev/null; then
+    until kubectl wait nodes --for=condition=Ready=False --all --timeout=10s &>/dev/null; do
+        mise run //:log info "Nodes not available, waiting for nodes to be available. Retrying in 5 seconds..." stage "$MISE_TASK_NAME"
+        sleep 5
+    done
+fi
+'''

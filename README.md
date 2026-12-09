@@ -46,11 +46,11 @@ to practise designing and operating cloud-native systems.
 
 From the repository root, install the pinned tools with
 [mise](https://mise.jdx.dev/getting-started.html), then list the operator
-recipes:
+tasks:
 
 ```bash
 mise install
-just -l
+mise tasks ls --all
 ```
 
 > [!IMPORTANT]

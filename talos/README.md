@@ -5,29 +5,32 @@ nodes.
 
 Template edits require a human render/apply. [Node upgrades](../.agents/skills/upgrade-nodes/references/node-upgrades.md)
 cover version rollouts; [bootstrap](../bootstrap/README.md) covers rebuild.
-The [recipes](mod.just) own command mechanics.
+The [tasks](mise.toml) own command mechanics.
 
 ## Layering
 
 Configuration combines cluster, role and node templates in that order.
 Later patches can override earlier ones: the role directory selects the role,
 so node patches must not declare `machine.type`. Undefined template values
-fail rendering. A per-node schematic is a complete override, not a delta;
-the recipe returns its resolved ID. Adding the first worker requires a
-`workers.yaml.j2` role template and `nodes/workers/<node>.yaml.j2`; the
-recipe selects the worker role when that node file exists.
+fail rendering. A per-node schematic, `schematics/<node>.yaml.j2`, is a
+complete override, not a delta; the task returns its resolved ID. Adding the
+first worker requires a `workers.yaml.j2` role template and
+`nodes/workers/<node>.yaml.j2`; the task selects the worker role when that
+node file exists.
 
 These templates resolve secret references during rendering. A human runs
-`just talos render-config <node>`; agents must not print or write resolved
-credential material. Compare render results safely for a template refactor,
-without treating a changed document order as automatically harmless.
+`mise run //talos:render-config <node>`; agents must not print or write
+resolved credential material. Compare render results safely for a template
+refactor, without treating a changed document order as automatically harmless.
 
 ## Applying
 
-A human runs `just talos apply-node <node> --dry-run`, inspects the proposed
-effect, then applies to one node. Read the affected resources back and confirm
-health before the rest; finish with a no-change dry-run on every node.
-Schema validation alone does not establish runtime effect. Plan CRI
+A human runs `mise run //talos:validate`, which checks every node's render
+with `talosctl validate --strict` and contacts no node, then
+`mise run //talos:apply-node <node> --dry-run`, inspects the proposed effect
+and applies to one node. Read the affected resources back and confirm health
+before the rest; finish with a no-change dry-run on every node. Schema
+validation alone does not establish runtime effect. Plan CRI
 customisation changes as drain windows. Migrating legacy bind-mounted `/etc`
 files to `EtcFileConfig` can require a per-node reboot; verify affected
 resources before continuing.

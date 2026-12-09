@@ -30,7 +30,7 @@ version, Talos API, etcd and Ceph health, then follow [failed-upgrade
 recovery](../../.agents/skills/upgrade-nodes/references/node-upgrades.md#failed-upgrades).
 
 Do not use forced `powercycle` reboot/upgrade mode as a workaround: it has
-left these nodes at the boot-loader screen. The manual recipes use the
+left these nodes at the boot-loader screen. The manual tasks use the
 default mode for that reason.
 
 ## Firmware updates

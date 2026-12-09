@@ -79,7 +79,7 @@ and retained Job logs.
 
 ## Reboots and workload placement
 
-The [reboot-node recipe](../../../../talos/mod.just) cordons and drains, waits
+The [reboot-node task](../../../../talos/mise.toml) cordons and drains, waits
 for Talos readiness and a changed boot ID, then uncordons. Its drain deletes
 emptyDir data: include that loss in the exact approval. It has no Ceph or
 application-health gate, so require their recovery before another disruption.

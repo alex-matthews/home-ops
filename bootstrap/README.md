@@ -7,7 +7,7 @@ Use this sequence for a cold start or full rebuild. [Restore-data](../.agents/sk
 links the detailed restore procedures; the [maintenance skill](../.agents/skills/maintenance-window/SKILL.md)
 owns durable holds and destructive execution. Read both before planning the
 window. Bootstrap renders secrets and writes credential files, so a human
-runs those recipes. Read-only inspection remains available to agents.
+runs those tasks. Read-only inspection remains available to agents.
 
 ## Preflight
 
@@ -31,8 +31,8 @@ Any failed prerequisite stops the window:
    writes to the same archive. [PostgreSQL](../.agents/skills/restore-data/references/postgresql.md)
    defines the recovery and migration checks.
 5. Drain every node and confirm no RBD mounts with fresh, successful reads
-   on each. The reset wrapper can treat a failed read as no matching mount;
-   that is not a safe gate.
+   on each. `reset-cluster` repeats that read and resets nothing unless every
+   node answers and has no RBD mount; `reset-node` has no such guard.
 
 These gates protect planned teardown. After failure, preserve the baseline
 and inspect surviving volumes, snapshots, PostgreSQL timelines and archivers.
@@ -42,25 +42,28 @@ obtain a new approved recovery plan before further resets.
 ## Execution
 
 Approve the exact reset and disk selection before acting, planning for complete
-Ceph data loss. The [reset recipe](../talos/mod.just) selects STATE/EPHEMERAL
-labels unless forced; that alone does not establish which physical disks are
-erased. Confirm maintenance mode on every node before bootstrap:
+Ceph data loss. The [reset tasks](../talos/mise.toml) select STATE/EPHEMERAL
+labels unless given `--force`; that alone does not establish which physical
+disks are erased. Confirm maintenance mode on every node before bootstrap:
 
 ```bash
 talosctl -n <node> -e <node> version --insecure
 ```
 
-The human-run `just bootstrap cluster` follows [mod.just](mod.just):
+A human runs `MISE_ENV=admin mise run //bootstrap:cluster` from the main
+checkout, since the default read-only identities cannot bootstrap. It follows
+[mise.toml](mise.toml):
 
 1. Render/apply node configuration; the recognised certificate-required
    response skips an already-configured node.
-2. Bootstrap etcd and obtain a direct-node kubeconfig. The etcd loop swallows
-   failures until it sees the already-bootstrapped response: a loop is not
-   proof of progress. Stop and diagnose unexpected output.
-3. Apply base resources, human-resolved bootstrap inputs and [CRDs](helmfile/crds.yaml),
-   then install the [core charts](helmfile/apps.yaml), including Flux Operator
-   and its instance. Helmfile pulls these pins directly, outside Flux's
-   [signature verification](../docs/policy/decisions.md#chart-trust).
+2. Bootstrap etcd and obtain a direct-node kubeconfig (`--direct`). The etcd
+   loop swallows failures until it sees the already-bootstrapped response: a
+   loop is not proof of progress. Stop and diagnose unexpected output.
+3. Apply base resources, [human-resolved bootstrap inputs](kustomize/personal)
+   and [CRDs](helmfile/crds.yaml), then install the [core charts](helmfile/apps.yaml),
+   including Flux Operator and its instance. Cilium installs without Hubble's
+   relay and UI, which Flux adds once it reconciles. Helmfile pulls these pins
+   directly, outside Flux's [signature verification](../docs/policy/decisions.md#chart-trust).
 4. Write the final kubeconfig, which targets the stable API endpoint. That
    address answers only after Flux reconciles Cilium's networking; until
    then, use a node's direct address as in
@@ -87,7 +90,7 @@ archiving and actual consumer recovery; earlier drills held consumers stopped,
 so they do not prove unattended recovery. Collect recovery logs promptly while
 the observation stack itself rebuilds. A human re-establishes Kubernetes
 read-only access by deleting any pre-rebuild `kubeconfig-readonly` in the
-main checkout, then running `just kube readonly-token` there with the new
-administrative kubeconfig ([access](../docs/operations/access.md)). The
-recipe trusts the old file's expiry without asking the cluster, so it would
+main checkout, then running `mise run //kubernetes:readonly-token` there with
+the new administrative kubeconfig ([access](../docs/operations/access.md)).
+The task trusts the old file's expiry without asking the cluster, so it would
 otherwise keep a token the rebuilt cluster rejects.
