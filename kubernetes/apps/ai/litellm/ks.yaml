@@ -35,7 +35,7 @@ spec:
   postBuild:
     substitute:
       APP: litellm
-      CNPG_MAJOR: "18"
+      CNPG_MAJOR: "19"
     substituteFrom:
       - kind: Secret
         name: cluster-secrets
