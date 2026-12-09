@@ -304,13 +304,17 @@ management interfaces, avoiding a shared ingress key and cluster-dependent
 renewal. This is externally managed state, not a Git guarantee; credential
 and certificate operations are human-only.
 
-The NAS renews with acme.sh, its DSM deploy hook and Task Scheduler; the
-router with its own automatic DNS-01. Secure an independent management path
-before changing either. The
-[hook](https://redirect.github.com/acmesh-official/acme.sh/wiki/Synology-NAS-Guide)
-uses temporary administrative access: after an interrupted deployment, check
-that two-factor enforcement is back and that access is gone. The set-up as
-last written: `git show 6987ecfc^:docs/operations/appliance-tls.md`.
+As last recorded, the NAS used acme.sh, its DSM deploy hook and Task
+Scheduler, and the router used automatic DNS-01. Secure an independent
+management path before changing either. Assume certificate removal can
+interrupt management access. After changes, verify named browser access from
+the LAN and the served certificate's name, issuer and validity. Observe a
+scheduled renewal on each appliance before relying on automation.
+
+The [DSM deploy hook](https://redirect.github.com/acmesh-official/acme.sh/wiki/Synology-NAS-Guide)
+uses temporary administrative access. After an interrupted deployment, check
+that two-factor enforcement is back and that temporary access is gone.
+Historical setup: `git show 6987ecfc^:docs/operations/appliance-tls.md`.
 
 ## Bypass merges
 

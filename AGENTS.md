@@ -144,7 +144,7 @@ suspension. Gate destructive steps on fresh, successful state reads.
   replacement by a linked repository command, or when nothing operational
   depends on it. A docs change that adds lines removes at least as many,
   unless the owner says otherwise.
-- A deleted document stays in Git; keep no register of them.
-  `git log --diff-filter=D --name-only --format='%h %as' -- '*.md'` lists
-  each with the commit that deleted it, and `git show <commit>^:<path>`
-  reads it.
+- Git history replaces the retired-document register.
+  `git log --no-renames --diff-filter=D --name-only --format='%h %as' -- '*.md'`
+  lists removed paths, including old names of moved files. Read the old
+  content with `git show <commit>^:<path>`.

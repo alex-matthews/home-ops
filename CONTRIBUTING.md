@@ -32,24 +32,23 @@ git ls-files -z -- '*.sh' .github/tests/chart-signing/bin/yq | xargs -0 mise exe
 mise exec -- kubectl kustomize kubernetes/apps/<namespace>/<app>/app
 # Every Kustomization and HelmRelease renders; --base would render only what changed
 mise exec -- flate test
-# Images the candidate adds relative to the base, from a `git clone --no-local` of it; [] means none
+# Added images from a plain `git clone --no-local` of the candidate.
+# Replace origin/main with the exact reviewed base SHA. [] means no additions.
 mise exec -- flate diff images -p ./kubernetes/apps --base origin/main -o json
 ```
 
-Run flate through `mise exec`: `.mise/config.toml` sets its path and chart
-digest setting, so renders match what the cluster applies.
+Run flate through `mise exec` so `.mise/config.toml` supplies the Flux entry
+path and matches the helm-controller's chart digest tracking setting.
 
 ### What a local render proves
 
 flate renders the working tree without a cluster
 ([behaviour and limits](https://redirect.github.com/home-operations/flate/blob/618e44b5785f81a16f64217f0323f0934d638580/README.md#differences-from-a-live-cluster)).
-Read the rendered objects and the warnings, not only the pass count. A clean
-run does not cover values held only in the cluster or SOPS-encrypted, which
-render as a default, empty or literal with an `UnresolvedSubstitution`
-warning; Secrets and CRDs, left out by default; or chart signatures,
-decryption, admission and runtime health. Server dry-run tests admission, not
-runtime success; choose the identity as [access](docs/operations/access.md)
-describes.
+Check the output and warnings for missing Kustomize substitutions and omitted
+Helm values. flate treats cluster-only and SOPS-encrypted inputs as missing
+and omits Secrets and CRDs by default. Chart signatures, decryption and runtime
+health need their own checks. For admission, use server dry-run with the
+identity described in [access](docs/operations/access.md).
 
 ### Changing CI scripts and tooling
 
@@ -69,4 +68,3 @@ Lint's ShellCheck does not read task scripts: after changing one, run
 `mise tasks validate` in that project's directory (`talos/`, `bootstrap/` or
 `kubernetes/`). Keep tool pins and the lock file coherent, and keep credentials
 and workstation preferences out of mise configuration.
-
