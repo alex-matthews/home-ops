@@ -310,7 +310,11 @@ and certificate operations are human-only.
 Verified 2026-10-05, amended 2026-12-09.
 
 Only missing cluster-hosted reporting during an outage permits consideration
-of a bypass, never a real failed check. Build Success runs on GitHub and
+of a bypass, never a real failed check, with one exception: a pull request
+that moves the Flux cluster root, which Konflate cannot render because it
+rejects a base and head with different cluster roots. That needs Build
+Success, including the whole-tree Flate render, plus captured child
+Kustomization UIDs and owner labels before merge and compared after. Build Success runs on GitHub and
 must still pass, so the missing check is Konflate's. Obtain exact approval,
 run matching [local checks](../../CONTRIBUTING.md#validate-locally),
 including the flate render and the image diff Konflate would have made,
