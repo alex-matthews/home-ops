@@ -34,7 +34,7 @@ spec:
   postBuild:
     substitute:
       APP: memini
-      CNPG_MAJOR: "18"
+      CNPG_MAJOR: "19"
     substituteFrom:
       - kind: Secret
         name: cluster-secrets
