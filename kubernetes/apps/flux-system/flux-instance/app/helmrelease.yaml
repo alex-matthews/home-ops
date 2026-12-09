@@ -32,10 +32,66 @@ spec:
       sync:
         url: https://github.com/alex-matthews/home-ops
         ref: refs/heads/main
-        path: kubernetes/flux/cluster
+        # The root prunes what this path stops building: every child
+        # Kustomization, and each child then prunes its workloads and claims.
+        # deletionPolicy: Orphan below does not cover that. To move the path,
+        # set the root's /spec/prune to false in the same commit.
+        path: kubernetes/apps
         interval: 1h
       kustomize:
         patches:
+          - # Root: decrypt SOPS, orphan on deletion, add defaults for all child Kustomizations
+            patch: |-
+              - op: add
+                path: /spec/decryption
+                value:
+                  provider: sops
+              - op: add
+                path: /spec/deletionPolicy
+                value: Orphan
+              - op: add
+                path: /spec/patches
+                value:
+                  - patch: |-
+                      apiVersion: kustomize.toolkit.fluxcd.io/v1
+                      kind: Kustomization
+                      metadata:
+                        name: _
+                      spec:
+                        decryption:
+                          provider: sops
+                        retryInterval: 2m
+                        patches:
+                          - patch: |-
+                              apiVersion: helm.toolkit.fluxcd.io/v2
+                              kind: HelmRelease
+                              metadata:
+                                name: _
+                              spec:
+                                install:
+                                  crds: CreateReplace
+                                  strategy:
+                                    name: RetryOnFailure
+                                rollback:
+                                  cleanupOnFail: true
+                                upgrade:
+                                  cleanupOnFail: true
+                                  crds: CreateReplace
+                                  strategy:
+                                    name: RemediateOnFailure
+                                  remediation:
+                                    remediateLastFailure: true
+                                    retries: 5
+                            target:
+                              group: helm.toolkit.fluxcd.io
+                              kind: HelmRelease
+                    target:
+                      group: kustomize.toolkit.fluxcd.io
+                      kind: Kustomization
+            target:
+              group: kustomize.toolkit.fluxcd.io
+              kind: Kustomization
+              name: flux-system
           - # Enable in-memory kustomize builds
             patch: |-
               - op: replace

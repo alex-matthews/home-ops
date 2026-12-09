@@ -24,7 +24,7 @@ reported as blocked there; render it from the whole tree instead, from
 the entry point Flux reads, which takes several times the memory:
 
 ```
-flate build hr <name> -n <namespace> --path kubernetes/flux/cluster --disable-chart-digest-tracking --no-progress
+flate build hr <name> -n <namespace> --path kubernetes/apps --disable-chart-digest-tracking --no-progress
 ```
 
 A named render selects the HelmRelease and the inputs it needs. flate does

@@ -125,7 +125,7 @@ too.
 
 Direct custom resources can retry until the API appears. A Helm exception must
 show failure after release history is recorded, exhausting the [parent
-remediation budget](../../kubernetes/flux/cluster/ks.yaml). Check effective
+remediation budget](../../kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml). Check effective
 controller images and failure paths before changing an exception; chart pins
 alone do not establish controller versions. A manual retry/reset remains a
 live mutation requiring approval. [Dependency edges](#dependency-edges) lists
@@ -160,7 +160,7 @@ upstream charts, and the [core charts](../../bootstrap/helmfile/apps.yaml) are
 installed by Helmfile. That coverage is maintained by hand, so for a chart
 upgrade that touches those APIs, inspect its templates, hooks and rendered
 changes; release notes alone are insufficient. The
-[parent patch](../../kubernetes/flux/cluster/ks.yaml) sets
+[parent patch](../../kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml) sets
 `crds: CreateReplace` on install and upgrade for every nested HelmRelease;
 leaf files and Helm defaults do not establish the effective policy.
 
