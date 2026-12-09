@@ -47,7 +47,7 @@
       automerge: true,
     },
     {
-      description: "Auto-merge high-cadence OCI packages weekly; a chart bump renders against values, so its checks must be earned on current main",
+      description: "Auto-merge high-cadence OCI packages weekly; rebased when behind; a merge inside the check window is caught by Flate on main",
       matchDatasources: ["docker"],
       matchPackageNames: ["/kube-prometheus-stack/"],
       matchUpdateTypes: ["minor", "patch"],
