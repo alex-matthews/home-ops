@@ -11,11 +11,10 @@ covers the identities. Use
 or other disruption; select an isolated drill, migration or full rebuild
 before acting.
 
-Each cluster's manifests, from the
-[cnpg component](../../../../kubernetes/components/cnpg/kustomization.yaml) or
-in [database/postgres](../../../../kubernetes/apps/database/postgres/app), declare
-Barman base backups, WAL archiving and recovery. Only archived data is
-recoverable; retention or a healthy replica is not an unlimited guarantee.
+The [cnpg component](../../../../kubernetes/components/cnpg/kustomization.yaml)
+declares Barman base backups, WAL archiving and recovery for each cluster.
+Only archived data is recoverable; retention or a healthy replica is not an
+unlimited guarantee.
 An empty archive blocks this recovery path. Two simultaneous archivers must
 never write the same destination. A read-only drill may consume the source
 archive; same-archive rebuild requires an exclusive successor and the intended
@@ -35,8 +34,7 @@ mise exec -- kubectl -n <namespace> get objectstore <app>-postgres -o jsonpath='
 
 The latest completed Backup must be newer than the Cluster. Without one,
 check the archive's history before relying on it: Backup objects can be
-garbage-collected while the archive remains. For `database/postgres`, use
-namespace `database`, ObjectStore `r2` and server `postgres-v1`.
+garbage-collected while the archive remains.
 
 For an approved drill:
 

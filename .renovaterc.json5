@@ -90,19 +90,15 @@
       automerge: true,
       minimumReleaseAge: "3 days",
     },
-    // Groups
     {
-      description: "CNPG Postgres Group: one weekly PR for operand and vchord rebuilds, merged by hand because it restarts both database clusters",
-      groupName: "cnpg-postgres",
+      description: "Review vchord digest updates manually because they restart database instances",
       matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql", "ghcr.io/home-operations/vchord"],
+      matchPackageNames: ["ghcr.io/home-operations/vchord"],
       matchUpdateTypes: ["digest"],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
       schedule: ["before 6am on Monday"],
       automerge: false,
     },
+    // Groups
     {
       description: "flate Group: the mise pin and the tool kritika's runners install from .kritika.yaml",
       groupName: "flate",
