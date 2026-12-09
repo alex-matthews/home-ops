@@ -34,8 +34,18 @@ spec:
         ref: refs/heads/main
         # The root prunes what this path stops building: every child
         # Kustomization, and each child then prunes its workloads and claims.
-        # deletionPolicy: Orphan below does not cover that. To move the path,
-        # set the root's /spec/prune to false in the same commit.
+        # deletionPolicy: Orphan below does not cover that, so never move this
+        # path, or restore kubernetes/flux/, with a plain revert. Read the live
+        # root's path, prune setting and inventory first.
+        # - Switch completed (the root is on this path and its inventory holds
+        #   the children): move the path and patch the root's /spec/prune to
+        #   false in one commit.
+        # - Switch interrupted (the root is back on the old path with pruning
+        #   on while its inventory still holds the children): land /spec/prune
+        #   false and see it on the live root before the old path exists in
+        #   Git, then restore the path.
+        # Re-enable pruning only once the root's inventory holds nothing but
+        # the new parent and that parent owns the children at that revision.
         path: kubernetes/apps
         interval: 1h
       kustomize:

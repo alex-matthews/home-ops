@@ -97,7 +97,8 @@ first lives in its own directory:
   HelmReleases. The same values give the root decryption, which the SOPS
   component needs, and `deletionPolicy: Orphan`, so deleting the root
   deletes no child. Moving the root's path is not covered: it prunes
-  whatever the new path stops building.
+  whatever the new path stops building, so a rollback follows the comment
+  at the FluxInstance's `sync.path`, never a plain revert.
 
 For anyone editing or reviewing, the consequence is that a HelmRelease
 cannot be read in isolation, and a change to a shared component or parent
