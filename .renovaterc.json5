@@ -47,11 +47,12 @@
       automerge: true,
     },
     {
-      description: "Auto-merge high-cadence OCI packages weekly",
+      description: "Auto-merge high-cadence OCI packages weekly; a chart bump renders against values, so its checks must be earned on current main",
       matchDatasources: ["docker"],
       matchPackageNames: ["/kube-prometheus-stack/"],
       matchUpdateTypes: ["minor", "patch"],
       automerge: true,
+      rebaseWhen: "behind-base-branch",
       schedule: ["before 6am on Monday"],
     },
     {
@@ -83,10 +84,11 @@
       automerge: true,
     },
     {
-      description: "Auto-merge Renovate presets",
+      description: "Auto-merge Renovate presets; no check resolves the new tag's files, so let a broken release age out first",
       matchManagers: ["renovate-config"],
       matchUpdateTypes: ["minor", "patch"],
       automerge: true,
+      minimumReleaseAge: "3 days",
     },
     // Groups
     {
