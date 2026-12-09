@@ -110,24 +110,33 @@ to the services that merely call it.
 ## What CI proves
 
 CI is evidence for review, not proof that a change works in the cluster. The
-`main` ruleset requires Lint, Konflate and Chart Verify's Coverage job;
-everything else advises or alarms.
+`main` ruleset requires Build Success and Konflate; everything else advises
+or alarms.
 
-- **Lint** runs only for changed file classes: actionlint and zizmor on
-  workflows, ShellCheck at warning level on shell scripts, and oxfmt on
-  JSON, TOML, YAML and Markdown. It checks no links or prose.
+- **Build Success** closes [one workflow](.github/workflows/ci.yaml), shaped
+  like onedr0p's. It fails unless Lint, Flate and Chart Verify's Coverage and
+  Fixtures jobs passed; Coverage runs on pull requests only, so a push to
+  `main` may skip it. A job joins or leaves the required set without a
+  ruleset change.
+- **Lint** runs on every pull request: actionlint and zizmor on workflows,
+  ShellCheck at warning level on shell scripts, and oxfmt on JSON, TOML,
+  YAML and Markdown. It checks no links or prose.
+- **Flate** is the render gate: it renders the whole tree, so a change to a
+  shared component or a parent patch is tested against every consumer.
+  [What a render proves](CONTRIBUTING.md#what-a-local-render-proves) lists
+  its limits.
 - **Konflate**, hosted in the cluster, renders the pull request and posts the
-  rendered diff. It is the pull request's render evidence, subject to
-  completeness checks, and does not cover machine configuration or tooling.
-  It also asks the registry for each image the pull request newly references
-  and blocks one the registry reports missing. An image it cannot confirm,
-  through an authentication or network error, stays unverified, and nothing
-  checks that a node can pull it.
+  rendered diff, subject to completeness checks; it does not cover machine
+  configuration or tooling. It also asks the registry for each image the
+  pull request newly references and blocks one the registry reports missing.
+  An image it cannot confirm, through an authentication or network error,
+  stays unverified, and nothing checks that a node can pull it.
 - **Chart Verify** has three jobs. Coverage, offline, enforces one verify
   block or exclusion per chart source and guards removals and identity
-  changes; it proves declarations, not their truth. Signatures advises: it
-  verifies changed keyless Cosign tag pins and skips other providers and
-  digest-only pins. Fixtures runs the scripts' offline tests.
+  changes; it proves declarations, not their truth. Fixtures runs the
+  scripts' offline tests. Signatures advises: it verifies changed keyless
+  Cosign tag pins and skips other providers and digest-only pins. Nothing
+  looks for signing material on a source declared unsigned.
 - **Model References** advises when an AI app changes: the LiteLLM models that
   Hermes and memini name, and those the virtual keys list, are served and
   allowed by the client's key.
@@ -136,13 +145,11 @@ everything else advises or alarms.
   merge on the required checks before a review lands, and only because
   `.renovaterc.json5` sets `automergeType: "pr"`.
 
-After merge, **Render** runs flate on `main` as an unrequired alarm that is
-silent unless watched; Flux's own alerts report failed applies. **Chart
-Signing Watch** looks weekly for signing material on sources declared
-unsigned and keeps one findings issue; a failed lookup is inconclusive, never
-evidence of absence. **Mirrored Chart Watch** fails weekly when a chart pulled
-from home-operations/charts-mirror is no longer listed there, which Renovate
-does not report. None of these proves decryption, admission, runtime health or
+After merge the same workflow runs on `main`, where a failure is an alarm
+that is silent unless watched; Flux's own alerts report failed applies.
+**Mirrored Chart Watch** fails weekly when a chart pulled from
+home-operations/charts-mirror is no longer listed there, which Renovate does
+not report. None of these proves decryption, admission, runtime health or
 restore success, and a bypass merge is governed by
 [standing decisions](docs/policy/decisions.md#bypass-merges).
 

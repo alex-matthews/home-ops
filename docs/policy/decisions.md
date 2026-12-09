@@ -62,8 +62,8 @@ exclusion inventory is not maintained here: the
 it from the manifests.
 
 The [coverage script](../../.github/scripts/chart-signing-coverage.sh),
-run by the required Coverage job of
-[Chart Verify](../../.github/workflows/chart-verify.yaml), enforces the rule:
+run by the Coverage job that [CI](../../.github/workflows/ci.yaml)'s required
+Build Success check needs, enforces the rule:
 each source is the sole YAML document in its `helmrelease.yaml`, with a
 unique name/URL pair and exactly one verify block or exclusion, and it
 guards the [trust changes](#chart-trust) that need `verify/declared`; an
@@ -302,13 +302,15 @@ and certificate operations are human-only.
 
 ## Bypass merges
 
-Verified 2026-10-05 against the repository at `main`.
+Verified 2026-10-05, amended 2026-12-09.
 
 Only missing cluster-hosted reporting during an outage permits consideration
-of a bypass, never a real failed check. Obtain exact approval, run matching
-[local checks](../../CONTRIBUTING.md#validate-locally), including flate and
-image diff, record commands/results and reason, then observe Render and Flux
-at the merged revision. Include workflow checks for workflow/Renovate
-changes. A low-risk docs-only direct-main change is a separate exceptional
-approval, with formatting and a recorded reason; changed operational
-instructions still need verification.
+of a bypass, never a real failed check. Build Success runs on GitHub and
+must still pass, so the missing check is Konflate's. Obtain exact approval,
+run matching [local checks](../../CONTRIBUTING.md#validate-locally),
+including the flate render and the image diff Konflate would have made,
+record commands/results and reason, then observe CI and Flux at the merged
+revision. Include workflow checks for workflow/Renovate changes. A low-risk
+docs-only direct-main change is a separate exceptional approval, with
+formatting and a recorded reason; changed operational instructions still
+need verification.

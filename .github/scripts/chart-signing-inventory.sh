@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Chart signing inventory (docs/policy/decisions.md#chart-trust, #2145). Offline: yq only.
 #
-# Derive exclusions, discovery coverage and pinned signing subjects from the
-# manifests. "Verified" means configured verification, not a live signature check.
+# Derive exclusions and pinned signing subjects from the manifests. "Verified"
+# means configured verification, not a live signature check.
 #
 # usage: chart-signing-inventory.sh [--tsv]
 set -euo pipefail
@@ -28,9 +28,9 @@ echo "## Chart sources: $verified verified, $excluded excluded"
 echo
 echo "### Excluded, by declared reason"
 echo
-echo "| Manifest | Source | Pin | Reason | Discovery |"
-echo "| --- | --- | --- | --- | --- |"
-printf '%s\n' "$rows" | awk -F'\t' '$4 != "verified" { printf "| `%s` | `%s` | `%s` | %s | %s |\n", $1, $2, $3, $4, ($4 == "unsigned" ? "weekly + PR" : "manual review") }'
+echo "| Manifest | Source | Pin | Reason |"
+echo "| --- | --- | --- | --- |"
+printf '%s\n' "$rows" | awk -F'\t' '$4 != "verified" { printf "| `%s` | `%s` | `%s` | %s |\n", $1, $2, $3, $4 }'
 echo
 echo "### Verified, by pinned identity"
 echo

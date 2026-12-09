@@ -8,7 +8,7 @@ other clusters through the [peers catalogue](docs/peers.md).
 
 ## Validate locally
 
-Verified 2026-12-07 with flate 0.8.2; not against the live cluster.
+Verified 2026-12-09 with flate 0.8.2; not against the live cluster.
 
 Run the smallest set of checks that matches the change, read what they print,
 and report what they did not prove. Use the pinned tools through `mise exec`.
@@ -21,8 +21,8 @@ and report what they did not prove. Use the pinned tools through `mise exec`.
 | Storage                        | The [restore evidence](.agents/skills/restore-data/SKILL.md) relevant to the risk                 | What that evidence exercised                                           | Anything it did not exercise                                  |
 | Docs                           | Formatting; run every changed command or procedure                                                | Format, and the commands you ran                                       | Links and prose: Lint checks neither                          |
 
-The first four commands are the ones Lint runs, and the fifth is Chart
-Verify's Fixtures job:
+The first four commands are CI's Lint job, the fifth its Fixtures job and
+the last its Flate job:
 
 ```bash
 # Formatting of JSON, TOML, YAML and Markdown; SOPS files are never reformatted
@@ -32,20 +32,20 @@ mise exec --no-deps -- actionlint
 # Workflow security audits that need no network
 mise exec --no-deps -- zizmor --offline .github/workflows
 # Shell scripts and the fixture stand-in, at warning level
-mise exec --no-deps -- shellcheck -S warning $(git ls-files '*.sh' '.github/tests/chart-signing/bin/_fake')
+git ls-files '*.sh' .github/tests/chart-signing/bin/yq | mise exec --no-deps -- shellcheck -S warning --files-from=-
 # Chart Verify's scripts against their offline cases
 .github/tests/chart-signing/run.sh
 # One app's own resources; its components and parent patches are not applied
 mise exec -- kubectl kustomize kubernetes/apps/<namespace>/<app>/app
-# Every Kustomization, HelmRelease and Flux source renders
-mise exec -- flate test all -p ./kubernetes/flux/cluster
+# Every Kustomization and HelmRelease renders
+mise exec -- flate test
 ```
 
-Run flate through `mise exec`: `.mise/config.toml` sets
-`FLATE_DISABLE_CHART_DIGEST_TRACKING`, so chart versions render as the
-cluster applies them.
+Run flate through `mise exec`: `.mise/config.toml` sets `FLATE_PATH` and
+`FLATE_DISABLE_CHART_DIGEST_TRACKING`, so the tree renders from its entry
+point and chart versions render as the cluster applies them.
 
-Keep `test all` full-tree: adding `--base` switches it to changed-only mode.
+Keep `flate test` full-tree: adding `--base` switches it to changed-only mode.
 
 Image comparison needs a base revision. Run flate base comparisons from a plain
 clone of the committed candidate, made with `git clone --no-local`, and replace
