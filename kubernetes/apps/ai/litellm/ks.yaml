@@ -3,12 +3,61 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: litellm-database
+spec:
+  components:
+    - ../../../../components/cnpg
+    - ../../../../components/cnpg/initdb
+  # Removing this Kustomization leaves the database and its claims.
+  deletionPolicy: Orphan
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: cnpg-system
+    - name: plugin-barman-cloud
+      namespace: cnpg-system
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: litellm-postgres
+      namespace: ai
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      name: litellm
+      namespace: ai
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: has(status.observedGeneration) && status.observedGeneration == metadata.generation && status.applied
+  interval: 1h
+  path: ./kubernetes/apps/ai/litellm/database
+  postBuild:
+    substitute:
+      APP: litellm
+      CNPG_MAJOR: "18"
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: ai
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: litellm
 spec:
   components:
     - ../../../../components/dragonfly
   dependsOn:
     - name: litellm-operator
+    - name: litellm-database
   interval: 1h
   path: ./kubernetes/apps/ai/litellm/app
   postBuild:

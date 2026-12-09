@@ -6,6 +6,7 @@ metadata:
   name: litellm
 spec:
   image: ghcr.io/berriai/litellm:v1.108.3@sha256:f14d0a035d84d1a8bc98538faf5999e456641fd4cfa191822fd4be1934c1f4f6
+  replicas: 1
   applyMode: file
   # The operator mints LiteLLMVirtualKeys with this key. File mode does not
   # use it for models.
@@ -16,6 +17,11 @@ spec:
   podAnnotations:
     reloader.stakater.com/auto: "true"
   env:
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: litellm-postgres-app
+          key: uri
     - name: LITELLM_LOG
       value: INFO
     - name: LITELLM_MODE
@@ -31,8 +37,6 @@ spec:
   envFrom:
     - secretRef:
         name: litellm-secret
-    - secretRef:
-        name: litellm-db-secret
   route:
     hostnames:
       - litellm.${SECRET_DOMAIN}
