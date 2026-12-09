@@ -56,9 +56,8 @@ For an approved drill:
    backup, timeline and recovery window. Remove only drill resources under
    the approved cleanup plan.
 
-Earlier PostgreSQL drills read R2 under the versions their record names (the
-retired `storage-and-backups.md`, listed in the [retired
-documents](../../../../docs/README.md#retired-documents)). Each new window
+Earlier PostgreSQL drills read R2 under the versions their record names
+(`git show 6987ecfc^:docs/operations/storage-and-backups.md`). Each new window
 needs fresh evidence; those drills do not certify today's consumers.
 
 ## Migration
