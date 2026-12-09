@@ -1,0 +1,265 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: CI
+
+# The main ruleset requires Build Success, which answers for the jobs it
+# needs. A job joins or leaves that list without a ruleset change.
+# Pull requests are checked against main only, as in the workflows this
+# replaced. Retargeting one to main starts no run, so it must not carry a
+# Build Success earned against another base; a push or a reopen earns one.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  MISE_EXEC_AUTO_INSTALL: "false"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          minimum_release_age: 3d
+          cache: false
+          install_args: actionlint github:oxc-project/oxc shellcheck zizmor
+
+      # actionlint checks run: scripts with the shellcheck installed above.
+      - name: Lint workflows
+        run: mise exec --no-deps -- actionlint
+
+      - name: Audit workflows
+        run: mise exec --no-deps -- zizmor --offline .github/workflows
+
+      # NUL-separated arguments: --files-from would skip a path starting with #.
+      - name: Lint shell scripts
+        run: |
+          git ls-files -z -- '*.sh' .github/tests/chart-signing/bin/yq |
+            xargs -0 mise exec --no-deps -- shellcheck -S warning --
+
+      - name: Check formatting
+        run: mise exec --no-deps -- oxfmt --check . '!**/*.sops.yaml' '!**/*.sops.yml'
+
+  flate:
+    name: Flate
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          minimum_release_age: 3d
+          cache: false
+          install_args: aqua:home-operations/flate
+
+      # --base renders only what changed, so a full run is the only check of
+      # what a shared component or a parent patch does to its other consumers.
+      # .mise/config.toml supplies FLATE_PATH and the chart digest setting.
+      - name: Run Flate
+        run: mise exec -- flate test
+
+  # Offline. Every chart source carries one verify block or one declared
+  # exclusion, and a removed or changed identity needs verify/declared.
+  coverage:
+    if: ${{ github.event_name == 'pull_request' }}
+    name: Chart Verify - Coverage
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          minimum_release_age: 3d
+          cache: false
+          install_args: yq
+
+      - name: Check every source has a verify block or a declared reason, and guard removals
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DECLARED: ${{ contains(github.event.pull_request.labels.*.name, 'verify/declared') }}
+        run: .github/scripts/chart-signing-coverage.sh "$BASE_SHA" "$HEAD_SHA" "$DECLARED"
+
+  # Advisory, so Build Success does not need it: it depends on Sigstore and
+  # the registries answering. It checks keyless Cosign identities at tag pins.
+  # A source is the inline chart template of a helmrelease.yaml; a release
+  # whose template is unchanged from the base is skipped, and so is a source
+  # without a verify block, whose exclusion Coverage checks.
+  signatures:
+    if: ${{ github.event_name == 'pull_request' }}
+    name: Chart Verify - Signatures
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Get changed sources
+        id: changed-files
+        uses: bjw-s-labs/action-changed-files@147be9638332cf68fd60714a610509d7a9360d60 # v0.7.0
+        with:
+          patterns: kubernetes/**/helmrelease.yaml
+
+      - name: Checkout
+        if: ${{ steps.changed-files.outputs.changed_files != '[]' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        if: ${{ steps.changed-files.outputs.changed_files != '[]' }}
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          minimum_release_age: 3d
+          cache: false
+          install_args: cosign yq
+
+      - name: Verify changed sources at their pinned tag
+        if: ${{ steps.changed-files.outputs.changed_files != '[]' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CHANGED_FILES: ${{ steps.changed-files.outputs.changed_files }}
+        run: |
+          failed=0
+          git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"
+          # Read paths from fd 3 so a command in the loop cannot consume them,
+          # and one per line so a space in a path does not split it.
+          while IFS= read -r file <&3; do
+            [ -n "$file" ] || continue
+            [ -f "$file" ] || continue
+            # The source is the HelmRelease's inline OCIRepository chart template.
+            chart_kind="$(mise exec -- yq -r '.spec.chart.kind // ""' "$file")"
+            [ "$chart_kind" = OCIRepository ] || continue
+            # Skip a release whose chart template is unchanged from the base,
+            # such as a values or image update. A new file, or one the base
+            # cannot parse, is still checked.
+            if base_file="$(git show "$BASE_SHA:$file" 2> /dev/null)" &&
+              [ "$(mise exec -- yq -o=json -I=0 '.spec.chart' - <<< "$base_file")" = \
+                "$(mise exec -- yq -o=json -I=0 '.spec.chart' "$file")" ]; then
+              echo "::notice file=$file::chart template unchanged from the base; signing check skipped"
+              continue
+            fi
+            provider="$(mise exec -- yq -r '.spec.chart.spec.verify.provider // ""' "$file")"
+            if [ -z "$provider" ]; then
+              # The template changed (unchanged ones were skipped above), so an
+              # excluded chart's pin moved: its exclusion needs a hand recheck.
+              echo "::warning file=$file::no verify block; recheck the new artifact for signing material before keeping its exclusion (add-app guide)"
+              continue
+            fi
+            if [ "$provider" != "cosign" ]; then
+              echo "::warning file=$file::verify provider '$provider' is not checked here"
+              continue
+            fi
+            url="$(mise exec -- yq -r '.spec.chart.spec.url' "$file" | sed 's#^oci://##')"
+            tag="$(mise exec -- yq -r '.spec.chart.spec.ref.tag // ""' "$file")"
+            if [ -z "$tag" ]; then
+              echo "::warning file=$file::no ref.tag; only tag pins are checked"
+              continue
+            fi
+            # external-secrets signs its chart the legacy way only; its bundle
+            # is a provenance attestation, which cosign 3.1.6 rejects. Drop
+            # this once it publishes a signing bundle.
+            format_args=()
+            if [ "$url" = ghcr.io/external-secrets/charts/external-secrets ]; then
+              format_args=(--new-bundle-format=false)
+            fi
+            count="$(mise exec -- yq -r '.spec.chart.spec.verify.matchOIDCIdentity | length' "$file")"
+            ok=0
+            for i in $(seq 0 $((count - 1))); do
+              issuer="$(mise exec -- yq -r ".spec.chart.spec.verify.matchOIDCIdentity[$i].issuer" "$file")"
+              subject="$(mise exec -- yq -r ".spec.chart.spec.verify.matchOIDCIdentity[$i].subject" "$file")"
+              if mise exec -- cosign verify "${format_args[@]}" \
+                  --certificate-oidc-issuer-regexp "$issuer" \
+                  --certificate-identity-regexp "$subject" \
+                  "$url:$tag" > /dev/null 2> cosign.err; then
+                ok=1
+                break
+              fi
+            done
+            if [ "$ok" = 1 ]; then
+              echo "verified $url:$tag ($file)"
+            else
+              echo "::error file=$file::$url:$tag does not verify under the manifest's identity: $(tail -1 cosign.err)"
+              failed=1
+              continue
+            fi
+          done 3< <(jq -r '.[]' <<< "$CHANGED_FILES")
+          exit "$failed"
+
+  # The Coverage and inventory scripts against their offline cases.
+  fixtures:
+    name: Chart Verify - Fixtures
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          minimum_release_age: 3d
+          cache: false
+          install_args: yq
+
+      - name: Run the offline fixtures
+        run: .github/tests/chart-signing/run.sh
+
+  status:
+    if: ${{ !cancelled() }}
+    name: Build Success
+    needs:
+      - coverage
+      - fixtures
+      - flate
+      - lint
+    runs-on: ubuntu-26.04
+    permissions: {}
+    steps:
+      # Every needed job must succeed. Coverage runs only on pull requests,
+      # so only there may it not be skipped.
+      - name: Check the required jobs
+        env:
+          EVENT: ${{ github.event_name }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -c 'map_values(.result)' <<< "$NEEDS"
+          jq -e --arg event "$EVENT" 'to_entries | all(
+            .value.result == "success" or
+            (.key == "coverage" and $event != "pull_request" and .value.result == "skipped")
+          )' <<< "$NEEDS" > /dev/null

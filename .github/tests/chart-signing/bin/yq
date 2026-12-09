@@ -1,1 +1,6 @@
-_fake
+#!/usr/bin/env bash
+# Stands in for yq while CHART_SIGNING_TOOLS names this directory: the cases
+# run outside the repository, where mise would not select its pinned yq.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../../../.." && pwd)"
+exec "$(mise -C "$root" which yq)" "$@"

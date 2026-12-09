@@ -118,17 +118,25 @@ pins the app-template signing identity. For any other chart, first see what
 the registry shows:
 
 ```bash
-.github/scripts/chart-signing-check.sh kubernetes/apps/<namespace>/<app>/app/helmrelease.yaml
+mise exec -- cosign tree <registry>/<chart>:<tag>
 ```
 
-Then inspect any discovered material and either derive the identity under
+Use `<registry>/<chart>@<digest>` when the template sets `ref.digest`: Flux
+pulls the digest even when a tag is also set. The listing is inconclusive,
+empty or not: cosign ignores a failed signature or attestation lookup and
+skips a referrer without an artifact type. Never declare `unsigned` from it
+alone: for the exact pinned artifact, check both its OCI referrers and its
+legacy `.sig` and `.att` tags, treating a failed lookup as inconclusive, or
+confirm through the publisher's release process. Then inspect any listed
+material and either derive the
+identity under
 [chart trust](../../../docs/policy/decisions.md#chart-trust) and add a
 `verify` block to the template's `spec`, or record the exclusion reason in
 `home-ops/chart-verify-exclusion-reason` under the template's
 `metadata.annotations`: `unsigned`, `keyed-unpinned`, `verifier-gap` or
-`unverifiable`. Discovery does not classify or verify the
-material. Non-unsigned reasons require manual investigation and opt the source
-out of ongoing discovery. Coverage rejects missing or conflicting declarations.
+`unverifiable`. The listing does not classify or verify the material, and no
+check looks again later. Reasons other than `unsigned` require manual
+investigation. Coverage rejects missing or conflicting declarations.
 Never copy another chart's identity; see [chart trust](../../../docs/policy/decisions.md#chart-trust).
 
 ### app/externalsecret.yaml
