@@ -10,7 +10,7 @@ records](../README.md#retired-documents) remain history;
 
 ## Chart trust
 
-Decided 2026-08-07.
+Decided 2026-08-07, amended 2026-12-09.
 
 Cosign verification on eligible OCIRepositories authenticates chart bytes to
 a signer, not content safety, workload images, provenance or tag immutability.
@@ -21,7 +21,9 @@ outside source-controller verification.
 Validate the pinned artifact cryptographically before adopting an identity.
 Observe its repository, workflow and ref; anchor issuer/subject regexes and
 use strict version-ref patterns. A CircleCI subject names a project's pipeline
-definition but no ref, so pin both identifiers exactly. Inspect
+definition but no ref, so pin both identifiers exactly. A registry
+promoter's subject, as on registry.k8s.io, names one service account for
+every repository it promotes, so pin issuer and subject exactly. Inspect
 reusable-workflow reachability and untrusted triggers. Keyless verification
 requires `matchOIDCIdentity`; unconstrained identities and organisation-wide
 subjects are rejected. Keyed verification needs a validated pinned key and
@@ -35,7 +37,7 @@ Five classes distinguish what is trusted:
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Direct upstream workflow     | Maintainer-triggered publisher workflow; certificate binds repository, workflow and ref.                                                                                                                         |
 | Reusable-workflow custody    | Certificate binds the called workflow or a CircleCI pipeline definition; Flux cannot constrain the caller or, for CircleCI, the branch. Registry write access and workflow custody remain the accepted boundary. |
-| Mirror custody               | Reusable-workflow custody plus repackaging; this proves mirror publication, not upstream authorship.                                                                                                             |
+| Mirror custody               | Reusable-workflow custody plus repackaging, or a registry promoter's copy of what a reviewed manifest lists; this proves mirror or promoter publication, not upstream authorship.                                |
 | Signed, verifier unsupported | The deployed verifier cannot accept the signature; track verifier/publisher changes rather than imply successful verification.                                                                                   |
 | Unsigned or unverifiable     | Explicit exclusion, without any claim that exclusion is safe.                                                                                                                                                    |
 
