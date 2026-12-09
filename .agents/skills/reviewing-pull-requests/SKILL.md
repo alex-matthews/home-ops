@@ -138,7 +138,7 @@ anything here depends on it. Search `kubernetes/` for:
   and Flux `dependsOn` and `healthChecks`;
 - **a value, flag or CRD field**: the HelmRelease `values`, `valuesFrom`,
   `postRenderers`, kustomize patches, including those the parent
-  Kustomization in `kubernetes/flux/cluster/ks.yaml` applies to every
+  Kustomization, set in the flux-instance HelmRelease, applies to every
   HelmRelease (`RemediateOnFailure`, `crds: CreateReplace`), and the
   custom resources other apps create from the dependency's CRDs
   (`apiVersion: <group>`).
@@ -186,7 +186,7 @@ in the render, not from whether the configuration's data changed: CoreDNS
 rolled on a `helm.sh/chart` label alone, through its `checksum/config`
 (#2457). Name a CRD, schema or data change that a revert does not undo.
 Flux rolls back a failed upgrade and retries it up to five times
-(`kubernetes/flux/cluster/ks.yaml`). Flag an upgrade if the previous
+(the flux-instance HelmRelease's values). Flag an upgrade if the previous
 release cannot run against the migrated data.
 The one check exercises the changed path, not pod readiness.
 

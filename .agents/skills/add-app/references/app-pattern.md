@@ -31,11 +31,10 @@ covers the checks.
 - `.renovaterc.json5`: Renovate configuration.
 - `bootstrap/`: cold start and full rebuild.
 - `docs/`: policy, operations and recovery; [index](../../../../docs/README.md).
-- `kubernetes/apps/`: Flux-managed application declarations.
+- `kubernetes/apps/`: Flux-managed application declarations; the
+  FluxInstance syncs this directory, and render tooling starts from it.
 - `kubernetes/components/`: reusable Kustomize components, including alerts,
   Dragonfly, Kopiur, SOPS and zeroscaler.
-- `kubernetes/flux/cluster`: top-level Flux cluster entrypoint used by render
-  tooling.
 - `kubernetes/mod.just`: local/operator Kubernetes commands, not CI glue.
 - `talos/`: Talos machine config templates and local helpers.
 

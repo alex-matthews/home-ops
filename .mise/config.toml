@@ -1,7 +1,7 @@
 min_version = "2026.10.2"
 
 [env]
-FLATE_PATH = "{{config_root}}/kubernetes/flux/cluster"
+FLATE_PATH = "{{config_root}}/kubernetes/apps"
 # flux-instance runs Flux without chart digest tracking; renders match it.
 FLATE_DISABLE_CHART_DIGEST_TRACKING = "true"
 KUBECONFIG = "{{config_root}}/kubeconfig-readonly"

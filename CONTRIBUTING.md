@@ -53,7 +53,7 @@ clone of the committed candidate, made with `git clone --no-local`, and replace
 
 ```bash
 # Images the candidate adds relative to the base; [] means none
-mise exec -- flate diff images -p ./kubernetes/flux/cluster --base origin/main -o json
+mise exec -- flate diff images -p ./kubernetes/apps --base origin/main -o json
 ```
 
 ### What a local render proves

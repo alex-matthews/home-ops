@@ -46,7 +46,7 @@ one-off handover; reconciliation is the steady state.
 ## From a commit to a workload
 
 The configured Flux instance follows `main`, entering at
-`kubernetes/flux/cluster`. GitHub push events ask Flux to fetch a new
+`kubernetes/apps`. GitHub push events ask Flux to fetch a new
 revision, with polling as a fallback. CI checks a change before merge and is
 evidence for review; merging makes the change available, and the controllers
 still have to process it. Flux applies declarations, Helm renders charts into
@@ -57,7 +57,7 @@ A compact view of the tree helps when reading what follows:
 
 ```text
 kubernetes/
-  flux/cluster/           entry point: the cluster-apps Kustomization
+  apps/                   entry point: the FluxInstance syncs this directory
   apps/<namespace>/       namespace kustomization.yaml, one directory per app
     <app>/ks.yaml         the app's Flux Kustomization(s)
     <app>/app/            HelmRelease, routes, claims and other resources
@@ -65,10 +65,12 @@ kubernetes/
                           namespace or by an app
 ```
 
-The entry directory declares
-[cluster-apps](kubernetes/flux/cluster/ks.yaml), which selects
-`kubernetes/apps`. Each namespace directory's `kustomization.yaml` gathers
-its apps' Flux Kustomizations and may include shared components.
+Flux Operator generates the root Kustomization, `flux-system`, from the
+[FluxInstance](kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml);
+no file declares it. It selects `kubernetes/apps`; moving that path or
+changing its `prune` can prune every child Kustomization.
+Each namespace directory's `kustomization.yaml` gathers its apps' Flux
+Kustomizations and may include shared components.
 
 An app's effective configuration is assembled from four inputs, and only the
 first lives in its own directory:
@@ -89,9 +91,10 @@ first lives in its own directory:
   encrypted substitution data, but an app receives those values only if its
   Kustomization opts into postBuild substitution. Namespace inclusion is
   not inheritance.
-- **Parent patches from cluster-apps**, which give child Kustomizations
-  decryption and retry settings and set install and upgrade policies on
-  nested HelmReleases.
+- **Parent patches from the root Kustomization**, declared in the
+  FluxInstance's values, which give child Kustomizations decryption and
+  retry settings and set install and upgrade policies on nested
+  HelmReleases.
 
 For anyone editing or reviewing, the consequence is that a HelmRelease
 cannot be read in isolation, and a change to a shared component or parent
