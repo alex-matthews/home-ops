@@ -40,23 +40,31 @@ curl -fL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors --progre
 mise run //:log info "Downloaded Talos" version "$usage_version" schematic "$schematic"
 '''
 
-# Replaces the administrative kubeconfig, whose client certificate lasts a
-# year, only after the new one has authenticated to the API; renew the
-# talosconfig first, because this fetch authenticates with it.
+# Renews the `main` context of the administrative kubeconfig, whose client
+# certificate lasts a year. Talos merges it into a private copy, which keeps
+# any other entry and replaces the file only after the new context has
+# authenticated to the API. Renew the talosconfig first, because this fetch
+# authenticates with it.
 [tasks.kubeconfig]
 description = "Fetch the administrative kubeconfig again with the administrative talosconfig"
 confirm = { message = "Replace the administrative kubeconfig?", default = "no" }
 lock = "{{ vars.cluster_lock }}"
 run = '''
 admin="$MISE_MONOREPO_ROOT/talosconfig"
+out="$MISE_MONOREPO_ROOT/kubeconfig"
 [[ -f "$admin" ]] || mise run //:log fatal "The administrative talosconfig was not found" path "$admin"
 controller="$(talosctl --talosconfig "$admin" config info -o yaml | yq -r -e '.endpoints[0]')"
-tmpd="$(mktemp -d)"
+umask 077
+tmpd="$(mktemp -d "$MISE_MONOREPO_ROOT/.kubeconfig.XXXXXX")"
 trap 'rm -rf "$tmpd"' EXIT
-talosctl --talosconfig "$admin" kubeconfig -n "$controller" --force-context-name main "$tmpd"
-kubectl --kubeconfig "$tmpd/kubeconfig" --request-timeout=10s auth whoami >/dev/null ||
-    mise run //:log fatal "The new kubeconfig did not authenticate to the Kubernetes API; the administrative kubeconfig is unchanged"
-mv "$tmpd/kubeconfig" "$MISE_MONOREPO_ROOT/kubeconfig"
+new="$tmpd/kubeconfig"
+if [[ -f "$out" ]]; then
+    cat "$out" > "$new"
+fi
+talosctl --talosconfig "$admin" kubeconfig -n "$controller" -f --force-context-name main "$tmpd"
+kubectl --kubeconfig "$new" --context main --request-timeout=10s auth whoami >/dev/null ||
+    mise run //:log fatal "The renewed context did not authenticate to the Kubernetes API; the administrative kubeconfig is unchanged"
+mv "$new" "$out"
 '''
 
 [tasks.reboot-node]
