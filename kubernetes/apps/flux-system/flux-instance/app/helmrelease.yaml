@@ -32,12 +32,13 @@ spec:
       sync:
         url: https://github.com/alex-matthews/home-ops
         ref: refs/heads/main
-        # Moving this path can prune every child: .agents/skills/maintenance-window
+        # Changing this path or prune can prune every child Kustomization;
+        # see #2851 before touching it.
         path: kubernetes/apps
         interval: 1h
       kustomize:
         patches:
-          - # Root: decrypt SOPS, orphan on deletion, add defaults for all child Kustomizations
+          - # Root: SOPS, orphan on deletion, defaults for every child
             patch: |-
               - op: add
                 path: /spec/decryption

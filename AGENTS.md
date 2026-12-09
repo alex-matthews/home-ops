@@ -51,7 +51,7 @@ retired-document retrieval, including offline Git commands.
 | Router or NAS management certificates                                | [appliances](docs/operations/appliances.md)                                |
 | Reach the cluster when DNS or the router fails                       | [break-glass](docs/recovery/break-glass.md)                                |
 | A node that will not boot, or firmware                               | [node-boot](docs/recovery/node-boot.md)                                    |
-| Stop workloads, recreate PVCs, hold state, move the Flux root        | [maintenance-window](.agents/skills/maintenance-window/SKILL.md)           |
+| Stop workloads, recreate PVCs, hold state across merges              | [maintenance-window](.agents/skills/maintenance-window/SKILL.md)           |
 | Restore app/database data; drills, migration, PostgreSQL upgrades    | [restore-data](.agents/skills/restore-data/SKILL.md)                       |
 | Upgrade Talos/Kubernetes; failed rollouts; reboots and placement     | [upgrade-nodes](.agents/skills/upgrade-nodes/SKILL.md)                     |
 | Machine configuration                                                | [Talos](talos/README.md)                                                   |

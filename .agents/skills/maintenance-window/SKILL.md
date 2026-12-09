@@ -1,6 +1,6 @@
 ---
 name: maintenance-window
-description: Planning and execution workflow for live maintenance windows in this GitOps cluster — control-loop timeline, durable-hold analysis, and guarded destructive steps. Use whenever a change needs workloads stopped, PVCs deleted or recreated, the Flux root moved, or any imperative cluster state held across a merge.
+description: Planning and execution workflow for live maintenance windows in this GitOps cluster — control-loop timeline, durable-hold analysis, and guarded destructive steps. Use whenever a change needs workloads stopped, PVCs deleted or recreated, or any imperative cluster state held across a merge.
 ---
 
 # Maintenance Windows
@@ -82,30 +82,6 @@ Also during execution:
   run, say which and why.
 - Record what the control loop did that the plan did not predict. That is the
   reusable output of the window; the successful steps are not.
-
-## Moving the Flux root
-
-The root Kustomization, `flux-system`, prunes what its path stops building:
-every child Kustomization, and each child then prunes its workloads and
-claims. Its `deletionPolicy: Orphan` covers deleting the root, not moving
-its path, and Helm remediation can put back an earlier flux-instance
-release's path with pruning on, whatever the live root showed a moment ago.
-So never change `sync.path` in the
-[FluxInstance](../../../kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml),
-or restore `kubernetes/flux/`, with a plain revert. Steps 1, 3 and 4 are
-separate merges:
-
-1. Keep the path and patch the root's `/spec/prune` to `false`, while Git
-   holds no other root directory.
-2. Wait until the flux-instance HelmRelease and the FluxInstance are Ready
-   at their new generations, then confirm the live root is on the same path
-   with pruning off. If that upgrade cannot settle, stop.
-3. Add the other directory and select it, keeping prune false. If it brings
-   its own parent, as `cluster-apps` was, drop the operation that adds the
-   root's `/spec/patches`: it would replace the parent's own patches, and
-   the children would lose decryption and the Helm defaults.
-4. Re-enable pruning once the root's inventory holds nothing but the new
-   parent and that parent owns the children at that revision.
 
 ## Anti-patterns
 

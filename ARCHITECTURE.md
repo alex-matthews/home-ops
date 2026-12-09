@@ -67,9 +67,8 @@ kubernetes/
 
 Flux Operator generates the root Kustomization, `flux-system`, from the
 [FluxInstance](kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml);
-no file declares it. It selects `kubernetes/apps`, and moving that path
-prunes whatever the new one stops building, so a move follows the
-[maintenance skill](.agents/skills/maintenance-window/SKILL.md#moving-the-flux-root).
+no file declares it. It selects `kubernetes/apps`; moving that path or
+changing its `prune` can prune every child Kustomization.
 Each namespace directory's `kustomization.yaml` gathers its apps' Flux
 Kustomizations and may include shared components.
 
