@@ -6,9 +6,9 @@ cluster.
 [The mise configuration](../../.mise/config.toml) selects read-only Kubernetes
 and Talos identities by default: `kubeconfig-readonly` and
 `talosconfig-readonly` in the main checkout. Entering the checkout in a
-mise-activated shell runs `just kube readonly-token`, which mints a fresh
-read-only token from the administrative `kubeconfig` once the current one has
-under an hour left.
+mise-activated shell runs `mise run //kubernetes:readonly-token`, which mints
+a fresh read-only token from the administrative `kubeconfig` once the current
+one has under an hour left.
 
 Read-only exec, port-forward and server dry-run may need the administrative
 `kubeconfig` or `talosconfig` beside them, without extra approval under
@@ -33,15 +33,12 @@ checkout's path explicitly; do not create or copy credential files.
 The administrative `talosconfig` and `kubeconfig` carry one-year client
 certificates, and entering the checkout warns once either has 30 days or less
 left. Renew the talosconfig first, because the kubeconfig is fetched with it:
-run `just talos cert-renew` and save the new `talosconfig` to 1Password. Then
-re-fetch the kubeconfig, as [bootstrap](../../bootstrap/mod.just) does:
+run `mise run //talos:talosconfig` and save the new `talosconfig` to
+1Password. Then fetch the kubeconfig again with `mise run //talos:kubeconfig`.
 
-```bash
-mise exec -- talosctl --talosconfig talosconfig kubeconfig -n <node> -f --force-context-name main .
-```
-
-`just talos cert-renew reader` creates or replaces `talosconfig-readonly`
-from the administrative file; nothing warns before it expires.
+`mise run //talos:talosconfig reader` creates or replaces
+`talosconfig-readonly` from the administrative file; nothing warns before it
+expires.
 
 For lost credentials or DNS/router failure, follow
 [break-glass access](../recovery/break-glass.md).

@@ -25,9 +25,10 @@ covers the checks.
   under `.github/tests/`.
 - `.github/workflows/`: CI, described in
   [architecture](../../../../ARCHITECTURE.md#what-ci-proves).
-- `.mise/`: repo-pinned tools and local environment: `config.toml` (tools
-  plus the default read-only identities), `config.admin.toml` (administrative
-  profile) and `mise.lock` (committed checksum lockfile).
+- `.mise/`: repo-pinned tools and local environment: `config.toml` (tools,
+  shared task helpers and the default read-only identities),
+  `config.admin.toml` (administrative profile) and `mise.lock` (committed
+  checksum lockfile).
 - `.renovaterc.json5`: Renovate configuration.
 - `bootstrap/`: cold start and full rebuild.
 - `docs/`: policy, operations and recovery; [index](../../../../docs/README.md).
@@ -35,7 +36,7 @@ covers the checks.
   FluxInstance syncs this directory, and render tooling starts from it.
 - `kubernetes/components/`: reusable Kustomize components, including alerts,
   Dragonfly, Kopiur, SOPS and zeroscaler.
-- `kubernetes/mod.just`: local/operator Kubernetes commands, not CI glue.
+- `kubernetes/mise.toml`: local/operator Kubernetes tasks, not CI glue.
 - `talos/`: Talos machine config templates and local helpers.
 
 ## App shape

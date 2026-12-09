@@ -85,8 +85,23 @@ changing those scripts or their messages. After labelling a pull request
 `verify/declared`, push a fresh commit, because a rerun of an old job keeps its
 original labels.
 
-Operator workflows stay in `just`; mise owns tools and environment. Keep tool
-pins and the lock file coherent, and keep credentials and workstation
+Operator workflows are mise tasks, shaped like onedr0p's: a `mise.toml` in
+`talos/`, `bootstrap/` and `kubernetes/`, with shared helpers and the
+environment in `.mise/config.toml`.
+
+The listed tasks that apply to, reboot, upgrade, shut down or reset a node,
+`//bootstrap:cluster`, and the two that replace an administrative credential
+keep `confirm` with `default = "no"`, which fails where nobody can answer.
+That is not a guarantee: `--yes` and `MISE_YES` skip every prompt, the hidden
+bootstrap stages run unprompted when called directly (`//bootstrap:nodes`
+applies configuration to every node), and the enter hook replaces the
+read-only token without asking. The confirmed tasks and the bootstrap stages
+share one lock, so a second one fails while the first runs. The lock covers
+one machine and gates no health: check recovery before the next disruption.
+
+Lint's ShellCheck does not read inline task scripts: after changing one, run
+`mise tasks validate` in its directory and read `mise tasks info <task>`. Keep
+tool pins and the lock file coherent, and keep credentials and workstation
 preferences out of mise configuration.
 
 ## Write for the record

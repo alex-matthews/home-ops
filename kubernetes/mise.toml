@@ -1,0 +1,112 @@
+[task_templates.ks]
+usage = '''
+arg "<ns>" help="Namespace of the Flux Kustomization"
+arg "<ks>" help="Name of the Flux Kustomization"
+'''
+
+[tasks.apply-ks]
+description = "Apply local Flux Kustomization"
+extends = "ks"
+run = 'mise run //kubernetes:render-local-ks "$usage_ns" "$usage_ks" | kubectl apply --server-side --force-conflicts --field-manager=kustomize-controller -f -'
+
+[tasks.browse-pvc]
+description = "Browse a PVC"
+interactive = true
+usage = '''
+arg "<ns>" help="Namespace of the PVC"
+arg "<claim>" help="Name of the PVC"
+'''
+run = '''
+kubectl run -n "$usage_ns" "browse-pvc-$usage_claim" -it --rm --restart=Never \
+    --image=mirror.gcr.io/alpine:latest \
+    --overrides='{"spec":{"containers":[{"name":"browse-pvc-{{ usage.claim }}","image":"mirror.gcr.io/alpine:latest","stdin":true,"tty":true,"command":["/bin/sh"],"workingDir":"/mnt","volumeMounts":[{"mountPath":"/mnt","name":"data"}]}],"volumes":[{"name":"data","persistentVolumeClaim":{"claimName":"{{ usage.claim }}"}}]}}'
+'''
+
+[tasks.debug-node]
+description = "Debug a node"
+extends = "node"
+interactive = true
+usage = 'arg "<node>" help="Name of the node"'
+run = '''
+trap 'kubectl delete pod -n default -l app.kubernetes.io/managed-by=kubectl-debug --field-selector "spec.nodeName=$usage_node" --ignore-not-found --wait=false' EXIT
+kubectl debug "node/$usage_node" -n default -it --image=mirror.gcr.io/alpine:latest --profile=sysadmin
+'''
+
+[tasks.delete-ks]
+description = "Delete local Flux Kustomization"
+extends = "ks"
+run = 'mise run //kubernetes:render-local-ks "$usage_ns" "$usage_ks" | kubectl delete -f -'
+
+# The expiry is read from the JWT, so the no-op path needs no network. The
+# administrative kubeconfig mints the token whichever profile is active.
+[tasks.readonly-token]
+description = "Mint the read-only session kubeconfig from a bounded ServiceAccount token (#2021)"
+usage = 'arg "[duration]" help="Lifetime of the token" default="8h"'
+run = '''
+admin="$MISE_MONOREPO_ROOT/kubeconfig"
+out="$MISE_MONOREPO_ROOT/kubeconfig-readonly"
+[ -f "$admin" ] || { echo "refusing: $admin not found; the administrative kubeconfig mints the token, and credential files live in the main checkout, not a worktree" >&2; exit 1; }
+now=$(date +%s)
+exp=0
+if [ -f "$out" ]; then
+    exp=$(yq -r '.users[0].user.token // ""' "$out" | jq -R 'split(".")[1] // "" | . + "=" * ((4 - length % 4) % 4) | @base64d | fromjson | .exp // 0' 2>/dev/null || echo 0)
+fi
+if [ "$exp" -gt $((now + 3600)) ]; then
+    echo "read-only token valid for another $(( (exp - now) / 60 )) minutes; nothing to do"
+    exit 0
+fi
+token=$(kubectl --kubeconfig "$admin" create token agent-readonly -n kube-system --duration "$usage_duration")
+server=$(yq -r '.clusters[0].cluster.server' "$admin")
+ca=$(yq -r '.clusters[0].cluster."certificate-authority-data"' "$admin")
+umask 077
+TOKEN="$token" SERVER="$server" CA="$ca" yq -n '{"apiVersion": "v1", "kind": "Config", "current-context": "main-readonly",
+    "clusters": [{"name": "main", "cluster": {"server": env(SERVER), "certificate-authority-data": env(CA)}}],
+    "users": [{"name": "agent-readonly", "user": {"token": env(TOKEN)}}],
+    "contexts": [{"name": "main-readonly", "context": {"cluster": "main", "user": "agent-readonly"}}]}' > "$out.tmp"
+mv "$out.tmp" "$out"
+echo "read-only token minted for $usage_duration; $out written"
+'''
+
+[tasks.sync]
+description = "Sync a resource"
+usage = '''
+arg "<resource>" help="Kind of resource to sync" {
+  choices "hr" "ks" "gitrepo" "ocirepo" "es"
+}
+'''
+run = '''
+kubectl get "$usage_resource" --no-headers -A | while read -r ns name _; do
+    kubectl -n "$ns" annotate --field-manager flux-client-side-apply --overwrite "$usage_resource" "$name" \
+        "force-sync=$(date +%s)" \
+        "reconcile.fluxcd.io/requestedAt=$(date +%s)" \
+        "reconcile.fluxcd.io/forceAt=$(date +%s)"
+done
+'''
+
+[tasks.view-secret]
+description = "View a secret"
+usage = '''
+arg "<ns>" help="Namespace of the secret"
+arg "<secret>" help="Name of the secret"
+'''
+run = 'kubectl view-secret -n "$usage_ns" "$usage_secret"'
+
+# Run by the mise enter hook: a local read, silent unless the administrative
+# kubeconfig's client certificate is due for renewal.
+[tasks.cert-reminder]
+hide = true
+usage = 'arg "[days]" help="Warn at this many days left or fewer" default="30"'
+run = '''
+kubeconfig="$MISE_MONOREPO_ROOT/kubeconfig"
+if [[ -f "$kubeconfig" ]] \
+    && not_after="$(kubectl --kubeconfig "$kubeconfig" config view --raw --minify -o jsonpath='{.users[0].user.client-certificate-data}' | base64 -d | openssl x509 -noout -enddate 2>/dev/null)" \
+    && days_left="$(jq -nr --arg d "${not_after#notAfter=}" '(($d | strptime("%b %d %H:%M:%S %Y GMT") | mktime) - now) / 86400 | floor')" \
+    && (( days_left <= usage_days )); then
+    mise run //:log warn "Kubernetes admin certificate expires soon; run: mise run //talos:kubeconfig, see docs/operations/access.md" daysLeft "$days_left"
+fi
+'''
+
+[tasks.render-local-ks]
+hide = true
+extends = "ks"
+run = 'flate build ks --namespace "$usage_ns" --output yaml "$usage_ks"'

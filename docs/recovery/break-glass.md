@@ -3,10 +3,10 @@
 Verified 2026-10-05 against the repository at `main`; the direct paths were
 not exercised.
 
-Credential creation/renewal and recipes doing it are human-only. After rebuild,
+Credential creation/renewal and tasks doing it are human-only. After rebuild,
 a human re-establishes Kubernetes access; old tokens do not survive identity
 recreation. Talos credentials remain usable only with unchanged trust and
-validity. The [certificate recipes](../../talos/mod.just) own expiry/renewal;
+validity. The [certificate tasks](../../talos/mise.toml) own expiry/renewal;
 preserve the old configuration and verify the replacement before switching.
 
 The talosconfig names nodes by hostname, which needs the router's DNS, and

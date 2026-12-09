@@ -1,4 +1,5 @@
-min_version = "2026.10.2"
+min_version = "2026.12.0"
+monorepo_root = true
 
 [env]
 FLATE_PATH = "{{config_root}}/kubernetes/apps"
@@ -8,7 +9,6 @@ KUBECONFIG = "{{config_root}}/kubeconfig-readonly"
 MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
 SOPS_AGE_KEY_FILE = "{{config_root}}/age.key"
 TALOSCONFIG = "{{config_root}}/talosconfig-readonly"
-JUST_UNSTABLE = "1"
 
 _.file = ["{{config_root}}/.secrets.env"]
 
@@ -24,7 +24,6 @@ gum = "2.0.2"
 helm = "4.3.3"
 helmfile = "1.8.7"
 jq = "1.8.2"
-just = "1.59.0"
 # Kopiur CLI. Tracks the v1alpha1 CRDs, so keep it on the operator's release;
 # bump it with the kopiur chart, not independently. mise exposes it as
 # `kopiur`, not `kubectl-kopiur`, so invoke it directly rather than as a
@@ -45,14 +44,71 @@ zizmor = "1.33.1"
 
 [hooks]
 postinstall = "lefthook install"
-# A sitting starts with a fresh read-only token (#2021). The recipe is a
+# A sitting starts with a fresh read-only token (#2021). The task is a
 # no-op while the current token has more than an hour left, and it needs
 # the administrative kubeconfig beside it; the `|| true` keeps a shell
-# usable when the cluster is unreachable. It also warns once the
+# usable when the cluster is unreachable. The other two warn once the
 # administrative talosconfig or kubeconfig has 30 days or less left, since
 # nothing renews them on its own.
 enter = [
-  "just kube readonly-token || true",
-  "just kube cert-reminder || true",
-  "just talos cert-reminder || true",
+  "mise run //kubernetes:readonly-token || true",
+  "mise run //kubernetes:cert-reminder || true",
+  "mise run //talos:cert-reminder || true",
 ]
+
+# One slot, shared by every checkout on this machine: a task that disrupts a
+# node, bootstraps the cluster or replaces an administrative credential names
+# it as its `lock`, and a nested task inherits it. It serialises callers and
+# gates no health: a reset with `--wait=false` releases it before the node is
+# back, so the operator still checks recovery between disruptions.
+[vars]
+cluster_lock = "home-ops-main-cluster"
+
+# Shell completion runs this outside the task environment, from the caller's
+# directory.
+[task_templates.node]
+usage = '''
+complete "node" run="basename -s .yaml.j2 \"$(git rev-parse --show-toplevel)\"/talos/nodes/*/*.yaml.j2"
+'''
+
+[tasks.log]
+hide = true
+run = "gum log -t rfc3339 -s -l"
+
+# op inject only when the render contains a 1Password reference, so
+# secretless templates skip the authentication prompt entirely. Runs in the
+# caller's directory, so callers pass template paths relative to it.
+[tasks.template]
+hide = true
+dir = "{{ cwd }}"
+usage = '''
+arg "<file>" help="Template path, or - for stdin"
+arg "[args]" var=#true help="Extra arguments for minijinja-cli"
+'''
+run = '''
+eval "args=(${usage_args:-})"
+output="$(minijinja-cli "$usage_file" ${args[@]+"${args[@]}"})"
+if [[ "$output" == *"op://"* ]]; then
+    # Piped: bash 3.2 passes a here-string as a file, which op rejects.
+    printf '%s\n' "$output" | op inject
+else
+    printf '%s\n' "$output"
+fi
+'''
+
+# Task scripts are Tera templates before they are bash: keep `{{`, `{%` and
+# `{#` (as in an array length) out of them.
+[task_config]
+cascade = true
+shell = "bash -euo pipefail -c"
+
+[monorepo]
+config_roots = ["bootstrap", "kubernetes", "talos"]
+# No project declares tools, so .mise/mise.lock stays the only lockfile.
+lockfile = false
+
+[settings]
+# A second disruptive task fails, naming the holder, instead of queueing to
+# run unattended behind the first.
+task.lock_timeout = "10s"
+task.quiet = true
