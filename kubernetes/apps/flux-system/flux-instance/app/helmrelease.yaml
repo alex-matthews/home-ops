@@ -44,7 +44,9 @@ spec:
         #    Ready at their new generations, then confirm the live root is on
         #    this path with pruning off. If that upgrade cannot settle, stop.
         # 3. Only then add the other directory and select it, in a commit that
-        #    keeps prune false.
+        #    keeps prune false and drops the operation below that adds
+        #    /spec/patches: it would replace the restored parent's own patches,
+        #    and the children would lose decryption and the Helm defaults.
         # 4. Re-enable pruning once the root's inventory holds nothing but the
         #    new parent and that parent owns the children at that revision.
         path: kubernetes/apps
