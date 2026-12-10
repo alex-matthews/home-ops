@@ -1,6 +1,7 @@
 ---
-# The pod holds a login to the gateway. Only the internal Envoy gateway may
-# reach it, and it may reach only the gateway's HTTPS port.
+# The pod holds a login to the gateway. From other pods, only the internal
+# Envoy gateway may connect; the local node can still run kubelet probes.
+# Egress is limited to the gateway's HTTPS port.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

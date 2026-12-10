@@ -32,10 +32,10 @@ spec:
               UNIFI_MCP_ALLOWED_HOSTS: localhost,127.0.0.1,unifi-mcp.${SECRET_DOMAIN}
               UNIFI_MCP_HOST: 0.0.0.0
               UNIFI_MCP_HTTP_ENABLED: "true"
+              # Denies non-read tool actions even if an action policy allows them.
+              UNIFI_NETWORK_READ_ONLY: "true"
               # The event listener doubled a gateway's idle CPU for a peer.
               UNIFI_NETWORK_WEBSOCKET_ENABLED: "false"
-              # Refuses every action that is not a read, whatever else is set.
-              UNIFI_READ_ONLY: "true"
               UNIFI_VERIFY_SSL: "true"
             envFrom:
               - secretRef:
