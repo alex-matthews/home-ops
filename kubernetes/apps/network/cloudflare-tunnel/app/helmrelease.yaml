@@ -46,7 +46,7 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /ready
+                    path: /healthcheck
                     port: &port 8080
                   periodSeconds: 30
                   timeoutSeconds: 5

@@ -58,7 +58,6 @@ spec:
           - drop
           - tcp
           - flow
-          - port-distribution
           - icmp
         enableOpenMetrics: true
         serviceMonitor:
