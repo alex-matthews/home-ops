@@ -99,13 +99,15 @@ Separate editorial review is warranted when a false claim would be costly
 (irreversible work, credentials, auth, storage or pre-merge uncertainty).
 Supply changed files and diff; record findings, time and tokens,
 distinguishing preferences. Requested technical reviews still follow their
-own scope. [kritika](docs/policy/decisions.md#renovate-review) is the
-default review on the version bump's own PR.
+own scope. [kritika](docs/policy/decisions.md#renovate-review) reviews PRs
+from this repository, including Renovate updates, but not PRs from forks.
 
-Before a human-controlled merge, read that review; if it is missing,
-malformed or unavailable, inspect the change by hand or rerun the review.
-Act on its blockers, and correct a recurring mismatch with its rules through
-deliberate repository policy. Preserve PR automerge's
+Before a human-controlled merge, read the review. If it is missing,
+malformed or unavailable, rerun it or leave manual review and the merge
+to a human maintainer. Act on its blockers, and correct a recurring
+mismatch with its rules through deliberate repository policy. For PRs that
+Renovate automerges, read the review after merge and treat blockers as
+candidates for reverting the update. Preserve PR automerge's
 [source configuration](.renovaterc.json5) and the
 [companion-commit protection](AGENTS.md#working-here).
 
