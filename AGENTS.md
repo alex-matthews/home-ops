@@ -137,9 +137,9 @@ suspension. Gate destructive steps on fresh, successful state reads.
 - Keep standing decisions and brief reasons under docs/policy/; amend
   them through an approved PR that carries the change rationale. Numbered
   ADRs are retired history.
-- Keep other lessons in `.private/` or memory with their source and
-  applicability. History grants no authority; correct or supersede wrong
-  lessons in place.
+- Keep other lessons in the notes vault (`~/notes`) or memory with their
+  source and applicability. History grants no authority; correct or
+  supersede wrong lessons in place.
 - Remove a section only after verified relocation with a reachable new home,
   replacement by a linked repository command, or when nothing operational
   depends on it. A docs change that adds lines removes at least as many,

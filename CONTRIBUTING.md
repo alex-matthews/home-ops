@@ -68,3 +68,61 @@ Lint's ShellCheck does not read task scripts: after changing one, run
 `mise tasks validate` in that project's directory (`talos/`, `bootstrap/` or
 `kubernetes/`). Keep tool pins and the lock file coherent, and keep credentials
 and workstation preferences out of mise configuration.
+
+## Write for the record
+
+Write architecture and procedures for a competent operator new to this
+repository; agent-only instructions need direct, unambiguous rules.
+
+### Ownership
+
+[Standing decisions](docs/policy/decisions.md) hold decisions and brief
+reasons; approved PRs carry change rationale. No new numbered ADRs.
+[AGENTS](AGENTS.md) owns change control and says how to read retired
+documents from Git history.
+
+Issues hold decisions and tracking. Check for an existing tracker; a small
+issue needs a paragraph and closing condition. Settle owner decisions before
+drafting. Include a rollout runbook when reconciliation alone cannot deliver
+the change; maintenance approval follows its
+[skill](.agents/skills/maintenance-window/SKILL.md).
+
+### Evidence and review
+
+Lead with the trigger, change, reasons, checks, results and limits. Name
+actors, define terms and keep names consistent. Verify numbers and cited
+sources this session; label unchecked outcomes and narrow weak claims to
+evidence. Explain peer reasoning locally, name post-merge checks and state
+remaining limits.
+
+Separate editorial review is warranted when a false claim would be costly
+(irreversible work, credentials, auth, storage or pre-merge uncertainty).
+Supply changed files and diff; record findings, time and tokens,
+distinguishing preferences. Requested technical reviews still follow their
+own scope. [kritika](docs/policy/decisions.md#renovate-review) is the
+default review on the version bump's own PR.
+
+Before a human-controlled merge, read that review; if it is missing,
+malformed or unavailable, inspect the change by hand or rerun the review.
+Act on its blockers, and correct a recurring mismatch with its rules through
+deliberate repository policy. Preserve PR automerge's
+[source configuration](.renovaterc.json5) and the
+[companion-commit protection](AGENTS.md#working-here).
+
+### Publication and maintenance
+
+Post only when authorised. Settle the branch name first; order dependent
+artifacts so links resolve. Link umbrella children as native sub-issues.
+Keep the PR body current as scope/evidence changes and before merge; it owns
+the rationale under the title-only squash convention. Comments carry
+substantive evidence, at most one per milestone; correct errors in place.
+Create durable follow-up issues or umbrella rows before closing their source
+issue.
+
+Follow [public-safety rules](AGENTS.md#treat-this-repository-as-public).
+Use categories, not sensitive values; a published leak needs deletion and
+reposting. Keep audit topology private and findings where the driving issue
+requires. No ceremonial headings, emoji, AI attribution or celebratory
+endings. Wrap repository prose at 80 columns; public discussion uses one
+line per paragraph. Link other repositories through
+`https://redirect.github.com/...` to avoid upstream cross-reference events.
