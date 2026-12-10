@@ -1,0 +1,33 @@
+---
+# The pod holds a login to the gateway. From other pods, only the internal
+# Envoy gateway may connect; the local node can still run kubelet probes.
+# Egress is limited to the gateway's HTTPS port.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: unifi-mcp
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: unifi-mcp
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      ports:
+        - port: 3000
+          protocol: TCP
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 192.168.1.1/32
+      ports:
+        - port: 443
+          protocol: TCP

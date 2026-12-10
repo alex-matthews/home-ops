@@ -16,3 +16,4 @@ resources:
   - ./text-embeddings-inference/ks.yaml
   - ./mcp
   - ./toolhive/ks.yaml
+  - ./unifi-mcp/ks.yaml
