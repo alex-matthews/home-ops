@@ -52,14 +52,18 @@ spec:
       xdsMode: split
     hubble:
       enabled: true
+      # More flow history for the relay and UI (onedr0p #12244)
+      eventBufferCapacity: "65535"
       metrics:
+        dashboards:
+          enabled: true
+        # Labelled by namespace and app, not workload name, so series stay
+        # bounded (onedr0p #12244, #12245)
         enabled:
-          - dns
-          - drop
-          - tcp
-          - flow
-          - icmp
-        enableOpenMetrics: true
+          - drop:labelsContext=source_namespace,destination_namespace;sourceContext=app|reserved-identity;destinationContext=app|reserved-identity
+          - flow:labelsContext=source_namespace,destination_namespace;sourceContext=app|reserved-identity;destinationContext=app|reserved-identity
+          - icmp:labelsContext=source_namespace,destination_namespace;sourceContext=app|reserved-identity;destinationContext=app|reserved-identity
+          - tcp:labelsContext=source_namespace,destination_namespace;sourceContext=app|reserved-identity;destinationContext=app|reserved-identity
         serviceMonitor:
           enabled: true
       relay:

@@ -98,6 +98,10 @@ spec:
               resources:
                 requests:
                   storage: 60Gi
+        # Denser float chunks; operator 0.93.0 or later (onedr0p #12247)
+        tsdb:
+          chunkEncoding:
+            floats: Xor2
     prometheus-node-exporter:
       fullnameOverride: node-exporter
     kube-state-metrics:
