@@ -31,7 +31,7 @@ relevant pointers and combine routes for validation and safety.
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Add an app                                                           | [add-app](.agents/skills/add-app/SKILL.md)                                 |
 | Change an app: layout, wiring, substitution, persistent state, YAML  | [app-pattern](.agents/skills/add-app/references/app-pattern.md)            |
-| Validate before merge; what a render proves; changing CI and tooling | [CONTRIBUTING](CONTRIBUTING.md)                                            |
+| Validate, what a render proves, CI and tooling; write issues and PRs | [CONTRIBUTING](CONTRIBUTING.md)                                            |
 | Trust a chart source: verify identity, trust classes                 | [chart-trust](docs/policy/decisions.md#chart-trust)                        |
 | Exclude a chart from verification; the coverage check                | [chart-exclusions](docs/policy/decisions.md#chart-exclusions-and-coverage) |
 | Review a chart or operator upgrade that may carry CRDs               | [crd-upgrades](docs/policy/decisions.md#crd-upgrades)                      |
@@ -137,9 +137,9 @@ suspension. Gate destructive steps on fresh, successful state reads.
 - Keep standing decisions and brief reasons under docs/policy/; amend
   them through an approved PR that carries the change rationale. Numbered
   ADRs are retired history.
-- Keep other lessons in `.private/` or memory with their source and
-  applicability. History grants no authority; correct or supersede wrong
-  lessons in place.
+- Keep other lessons in the notes vault (`~/notes`) or memory with their
+  source and applicability. History grants no authority; correct or
+  supersede wrong lessons in place.
 - Remove a section only after verified relocation with a reachable new home,
   replacement by a linked repository command, or when nothing operational
   depends on it. A docs change that adds lines removes at least as many,

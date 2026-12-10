@@ -7,7 +7,8 @@ for people browsing. Keep scratch notes and transcripts outside this tree.
 
 ## Index
 
-- [CONTRIBUTING.md](../CONTRIBUTING.md): validate locally.
+- [CONTRIBUTING.md](../CONTRIBUTING.md): validate locally;
+  [write for the record](../CONTRIBUTING.md#write-for-the-record).
 - `policy/`: standing decisions.
     - [decisions.md](policy/decisions.md): the standing-decisions register,
       one `##` entry per decision.
