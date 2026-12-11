@@ -7,9 +7,9 @@ machine:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
     rbac: true
-  # Kept in v1alpha1: a KubeletConfig document replaces this whole block, and
-  # it has no extraMounts. OpenEBS needs the bind mount until the Servers
-  # rebuild moves its base path under a user volume (#2057).
+  # Kept in v1alpha1: a KubeletConfig document replaces this whole block and
+  # has no extraMounts. OpenEBS needs the bind mount until its volumes move
+  # under a user volume (#2057).
   kubelet:
     defaultRuntimeSeccompProfileEnabled: true
     disableManifestsDirectory: true
@@ -43,27 +43,41 @@ kind: HostnameConfig
 hostname: {{ node }}
 ---
 apiVersion: v1alpha1
-kind: KubeClusterConfig
-clusterName: main
-# k8s.internal is manually maintained on the router.
-endpoint: https://k8s.internal:6443
+kind: LinkAliasConfig
+name: net0
+selector:
+  match: link.driver == "igc" && mac(link.permanent_addr).startsWith("48:21:0b:")
 ---
 apiVersion: v1alpha1
-kind: KubeNetworkConfig
-dnsDomain: cluster.local
-podSubnets:
-  - 10.69.0.0/16
-serviceSubnets:
-  - 10.96.0.0/16
+kind: LinkConfig
+name: net0
+mtu: 1500
 ---
 apiVersion: v1alpha1
-kind: KubeNodeConfig
-nodeIP:
-  validSubnets:
-    - 192.168.1.0/24
-labels:
-  node.kubernetes.io/gpu: "true"
-  topology.kubernetes.io/region: main
+kind: DHCPv4Config
+name: net0
+# Any link document turns off Talos's default DHCP, so without this one the
+# nodes get no address. The router's leases were issued with no client
+# identifier; sending one risks a different address.
+clientIdentifier: none
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+hostDNS:
+  enabled: true
+  forwardKubeDNSToHost: true # Requires Cilium socketLB features
+  logLevel: info
+  resolveMemberNames: true
+---
+apiVersion: v1alpha1
+kind: DiscoveryServiceConfig
+name: default
+endpoint: https://discovery.talos.dev/
+---
+apiVersion: v1alpha1
+kind: DiscoveryIdentityConfig
+clusterID: {{ cluster.id }}
+clusterSecret: {{ cluster.secret }}
 ---
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig
@@ -83,27 +97,9 @@ kind: FilesystemScrubConfig
 interval: 168h0m0s
 ---
 apiVersion: v1alpha1
-kind: DiscoveryServiceConfig
-name: default
-endpoint: https://discovery.talos.dev/
----
-apiVersion: v1alpha1
-kind: DiscoveryIdentityConfig
-clusterID: {{ cluster.id }}
-clusterSecret: {{ cluster.secret }}
----
-apiVersion: v1alpha1
-kind: ResolverConfig
-hostDNS:
-  enabled: true
-  forwardKubeDNSToHost: true # Requires Cilium socketLB features
-  logLevel: info
-  resolveMemberNames: true
----
-apiVersion: v1alpha1
-kind: KubePrismConfig
-port: 7445
-readinessCheck: true
+kind: WatchdogTimerConfig
+device: /dev/watchdog0
+timeout: 5m
 ---
 apiVersion: v1alpha1
 kind: KmsgLogConfig
@@ -114,7 +110,7 @@ extraTags:
 ---
 apiVersion: v1alpha1
 kind: KernelModuleConfig
-name: nbd
+name: nbd # Stops rook-ceph log spam
 ---
 apiVersion: v1alpha1
 kind: SysctlConfig
@@ -128,9 +124,9 @@ params:
   net.ipv4.neigh.default.gc_thresh2: "8192"
   net.ipv4.neigh.default.gc_thresh3: "16384"
   net.ipv4.ping_group_range: 0 2147483647
-  net.ipv4.tcp_mtu_probing: "1"
   net.ipv4.tcp_congestion_control: bbr
   net.ipv4.tcp_fastopen: "3"
+  net.ipv4.tcp_mtu_probing: "1"
   net.ipv4.tcp_notsent_lowat: "131072"
   net.ipv4.tcp_rmem: 4096 131072 67108864
   net.ipv4.tcp_slow_start_after_idle: "0"
@@ -172,25 +168,29 @@ content: |
     device_ownership_from_security_context = true
 ---
 apiVersion: v1alpha1
-kind: WatchdogTimerConfig
-device: /dev/watchdog0
-timeout: 5m
+kind: KubeClusterConfig
+clusterName: main
+# k8s.internal is manually maintained on the router.
+endpoint: https://k8s.internal:6443
 ---
 apiVersion: v1alpha1
-kind: LinkAliasConfig
-name: net0
-selector:
-  match: link.driver == "igc" && mac(link.permanent_addr).startsWith("48:21:0b:")
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets:
+    - 192.168.1.0/24
+labels:
+  node.kubernetes.io/gpu: "true"
+  topology.kubernetes.io/region: main
 ---
 apiVersion: v1alpha1
-kind: LinkConfig
-name: net0
-mtu: 1500
+kind: KubeNetworkConfig
+dnsDomain: cluster.local
+podSubnets:
+  - 10.69.0.0/16
+serviceSubnets:
+  - 10.96.0.0/16
 ---
 apiVersion: v1alpha1
-kind: DHCPv4Config
-name: net0
-# Any link document turns off Talos's default DHCP, so without this one the
-# nodes get no address. The router's leases were issued with no client
-# identifier; sending one risks a different address.
-clientIdentifier: none
+kind: KubePrismConfig
+port: 7445
+readinessCheck: true
