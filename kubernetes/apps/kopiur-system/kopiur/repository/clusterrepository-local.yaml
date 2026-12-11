@@ -14,6 +14,7 @@ spec:
     list:
       - default
       - kopiur-system
+      - observability
   backend:
     s3:
       auth:
