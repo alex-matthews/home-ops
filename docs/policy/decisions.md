@@ -184,17 +184,18 @@ and the operator.
 
 ## Data protection
 
-Decided 2026-07-20.
+Decided 2026-07-20, amended 2026-12-12.
 
 Keep two independently written repositories: Garage S3 outside Ceph and
 off-site R2. Backup traffic must stay off NFS; this avoids NFS-daemon coupling,
 not shared NAS disks. A replication-only third copy needs its own repository
 and recorded decision.
 
-Observability history and Hermes runtime state are intentionally unprotected.
-New persistence or coverage needs a design decision; a PVC alone is not
-grounds to add backups. [Backups](../operations/backups.md) explains how to
-establish which claims are protected.
+Hermes runtime state is intentionally unprotected. Observability history goes
+nightly to the local repository only: a rebuild should keep it, and losing it
+with the NAS is accepted. New persistence or coverage needs a design decision;
+a PVC alone is not grounds to add backups. [Backups](../operations/backups.md)
+explains how to establish which claims are protected.
 
 ## PostgreSQL
 

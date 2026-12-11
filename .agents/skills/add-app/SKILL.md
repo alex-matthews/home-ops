@@ -49,12 +49,11 @@ Confirm with the user anything not already given:
    requirements, not from the presence of a PVC. Read the
    [volume prerequisites](../restore-data/references/app-volumes.md) before
    selecting recovery wiring, including ownership and the missing-snapshot stop.
-   Protected application state
-   (the norm in the `default` namespace) uses the Kopiur component, which
-   supplies the PVC and its backups.
-   Some persistent workloads — observability data especially — intentionally
-   use plain PVCs with no backup coverage; do not add coverage just because
-   the app is stateful.
+   Protected application state (the norm in the `default` namespace) uses
+   the Kopiur component, which supplies the PVC and its backups. Some
+   persistent workloads, such as Hermes runtime state, intentionally use
+   plain PVCs with no backup coverage; do not add coverage just because the
+   app is stateful.
 5. **Secrets**: an ExternalSecret sourced from 1Password. Get the exact item
    and field names; never guess them.
 6. **Config files**: mounted config uses `configMapGenerator` plus a

@@ -1,0 +1,62 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/restore_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: vmsingle
+spec:
+  source:
+    fromPolicy:
+      name: vmsingle
+      offset: 0
+  target:
+    populator: {}
+  # Starts empty when no snapshot exists, as onedr0p's do: history here can
+  # be lost, unlike app data
+  policy:
+    onMissingSnapshot: Continue
+  failurePolicy:
+    podStartupDeadlineSeconds: 900
+  mover:
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+    podSecurityContext:
+      fsGroup: 65534
+      fsGroupChangePolicy: OnRootMismatch
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/restore_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: vlsingle
+spec:
+  source:
+    fromPolicy:
+      name: vlsingle
+      offset: 0
+  target:
+    populator: {}
+  # Starts empty when no snapshot exists, as onedr0p's do: history here can
+  # be lost, unlike app data
+  policy:
+    onMissingSnapshot: Continue
+  failurePolicy:
+    podStartupDeadlineSeconds: 900
+  mover:
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+    podSecurityContext:
+      fsGroup: 65534
+      fsGroupChangePolicy: OnRootMismatch
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi

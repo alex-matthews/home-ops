@@ -266,16 +266,16 @@ prerequisites and the checks that prove recovery succeeded.
 
 ## Seeing failures
 
-Prometheus collects metrics and VictoriaLogs stores logs; Grafana queries
-both. Prometheus alerts and selected Flux reconciliation events feed
+VictoriaMetrics stores metrics and VictoriaLogs logs, from one chart; Grafana
+queries both. Alerting rules and selected Flux reconciliation events feed
 Alertmanager. Together they surface three different kinds of failure: a Git
 revision that has not been applied, a workload that is unhealthy, and an
 application that is running but behaving incorrectly. The
 [observability guide](docs/operations/observability.md) explains how to tell
 them apart.
 
-The monitoring stack runs inside the cluster it observes. Its history and
-its non-declarative dashboard state are outside the backup set, so a rebuild
-brings back the stack but not what it had seen. Healthy controllers after a
-rebuild are one piece of recovery evidence; restored data and correct
-application behaviour each need their own.
+The monitoring stack runs inside the cluster it observes. Its history goes
+nightly to the local repository only; a rebuild restores the latest snapshot,
+or starts empty if there is none. Dashboard state outside Git is not backed up.
+Healthy controllers after a rebuild are one piece of recovery evidence;
+restored data and correct application behaviour each need their own.

@@ -19,10 +19,10 @@ Place a failure in one of three kinds before diagnosing it:
 - **A running app behaving wrongly.** Objects and pods are healthy. Use the
   app's logs and metrics.
 
-The cockpit queries Prometheus firing rules without Alertmanager suppression.
-Check Alertmanager's alert status and the [declared
-silences](../../kubernetes/apps/observability/silence-operator/silences)
-before reporting a condition as new; a new silence is a `Silence` added there
+The cockpit queries VictoriaMetrics' firing alerts without Alertmanager
+suppression. Check Alertmanager's alert status and the [declared
+silences](../../kubernetes/apps/observability/silence-operator/silences) before
+reporting a condition as new; a new silence is a `Silence` added there
 by pull request. During a Talos upgrade, tuppr also holds a temporary silence
 in Alertmanager itself; its IDs are in the TalosUpgrade's
 `status.alertSilenceIDs`, and it lifts shortly after the run ends. Suppression is context with an expiry, not proof of health.
@@ -32,8 +32,8 @@ panel](../../kubernetes/apps/observability/grafana/dashboards/home-ops/cockpit/p
 counts Jobs with recent failures, not failed backups; inspect the owning
 Snapshot/Restore using [backups](backups.md#maintenance-and-health).
 
-Prometheus and VictoriaLogs have bounded retention; Prometheus also has a
-size limit. Check collection and the available window before concluding an
+VictoriaMetrics keeps a year, downsampled after 30 days; VictoriaLogs keeps a
+year or 45 GiB. Check collection and the available window before concluding an
 old event is absent. VictoriaLogs can retain Job logs after their pods are
 gone. Use namespace/pod/container selectors, a time range and a result limit
 in [LogsQL](https://docs.victoriametrics.com/victorialogs/querying/).

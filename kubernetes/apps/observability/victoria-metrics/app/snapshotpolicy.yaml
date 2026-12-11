@@ -1,0 +1,88 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/snapshotpolicy_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: vmsingle
+spec:
+  # Local repository only (docs/policy/decisions.md#data-protection)
+  repository:
+    kind: ClusterRepository
+    name: local
+  sources:
+    - pvc:
+        name: vmsingle-victoria-metrics
+      sourcePathOverride: /pvc/vmsingle
+  copyMethod: Snapshot
+  volumeSnapshotClassName: csi-ceph-blockpool
+  compression:
+    compressor: zstd
+  retention:
+    keepDaily: 7
+    keepWeekly: 4
+  mover:
+    # The operator runs vmsingle as 65534 with useStrictSecurity
+    securityContext:
+      runAsUser: 65534
+      runAsGroup: 65534
+    cache:
+      capacity: 15Gi
+      mode: Persistent
+      storageClassName: ceph-block
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+  # Quick only: a monthly deep restore of this much data would fill a node's
+  # scratch disk
+  verification:
+    quick:
+      schedule:
+        cron: "H 7 * * *"
+        jitter: 30m
+    successExpr: "stats.errors == 0"
+    verifyFilesPercent: 5
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/snapshotpolicy_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: vlsingle
+spec:
+  # Local repository only (docs/policy/decisions.md#data-protection)
+  repository:
+    kind: ClusterRepository
+    name: local
+  sources:
+    - pvc:
+        name: vlsingle-victoria-metrics
+      sourcePathOverride: /pvc/vlsingle
+  copyMethod: Snapshot
+  volumeSnapshotClassName: csi-ceph-blockpool
+  compression:
+    compressor: zstd
+  retention:
+    keepDaily: 7
+    keepWeekly: 4
+  mover:
+    # The operator runs vlsingle as 65534 with useStrictSecurity
+    securityContext:
+      runAsUser: 65534
+      runAsGroup: 65534
+    cache:
+      capacity: 15Gi
+      mode: Persistent
+      storageClassName: ceph-block
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+  # Quick only: a monthly deep restore of this much data would fill a node's
+  # scratch disk
+  verification:
+    quick:
+      schedule:
+        cron: "H 7 * * *"
+        jitter: 30m
+    successExpr: "stats.errors == 0"
+    verifyFilesPercent: 5

@@ -1,0 +1,413 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack
+      ref:
+        tag: 0.100.2
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
+            subject: "^https://github\\.com/VictoriaMetrics/helm-charts/\\.github/workflows/release\\.yaml@refs/heads/master$"
+  interval: 1h
+  valuesFrom:
+    - kind: ConfigMap
+      name: kube-state-metrics-configmap
+      valuesKey: kube-state-metrics.yaml
+  values:
+    fullnameOverride: victoria-metrics
+    global:
+      image:
+        registry: quay.io
+      # Accepts the VictoriaMetrics Enterprise agreement for every component,
+      # which downsampling needs; the operator then runs Enterprise images
+      license:
+        acceptEULA: true
+    victoria-metrics-operator:
+      crds:
+        cleanup:
+          enabled: false
+      operator:
+        # Objects converted from Prometheus monitors and rules are deleted
+        # with their originals
+        enable_converter_ownership: true
+    grafana:
+      enabled: false
+    defaultDashboards:
+      dashboards:
+        apiserver:
+          enabled: true
+        k8s-resources-cluster:
+          enabled: true
+        k8s-resources-namespace:
+          enabled: true
+        k8s-resources-node:
+          enabled: true
+        k8s-resources-nodes-overview:
+          enabled: true
+        k8s-resources-pod:
+          enabled: true
+        k8s-resources-workload:
+          enabled: true
+        k8s-resources-workloads-namespace:
+          enabled: true
+        node-cluster-rsrc-use:
+          enabled: true
+        node-rsrc-use:
+          enabled: true
+        nodes:
+          enabled: true
+        persistentvolumesusage:
+          enabled: true
+      grafanaOperator:
+        enabled: true
+        spec:
+          folder: observability
+    defaultRules:
+      rules:
+        RecordingRulesNoData:
+          spec:
+            # The kube-scheduler quantile rules often have no samples
+            expr: sum(vmalert_recording_rules_last_evaluation_samples{group!="kube-scheduler.rules"}) without(id) < 1
+        etcdHighNumberOfLeaderChanges:
+          spec:
+            # Per member. The upstream rule takes the maximum across members,
+            # which drops when one restarts, and increase() reads the drop as
+            # a reset. increase_prometheus keeps PromQL's semantics, so a new
+            # series' first sample is not counted as a rise from zero.
+            expr: increase_prometheus(etcd_server_leader_changes_seen_total{job=~".*etcd.*"}[15m]) >= 4
+      groups:
+        vl-health:
+          rules:
+            ServiceDown:
+              spec:
+                # The operator names VLSingle's scrape job after its Service,
+                # vlsingle-victoria-metrics, which the upstream regex misses
+                expr: up{job=~".*(victoria-?logs|vlsingle|vlstorage|vlselect|vlinsert|vlagent).*"} == 0
+      # The sync job fetches these when the chart deploys; pinned so a rule
+      # changes only in a reviewed commit
+      sources:
+        etcd:
+          url: https://raw.githubusercontent.com/monitoring-mixins/website/17fd88e342e1a8c7f1c6fccf409442cfbf875c99/assets/etcd/alerts.yaml
+        alertmanager:
+          url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/40d2b5f2c6a308411dd014636640018e1a45288a/manifests/alertmanager-prometheusRule.yaml
+        kubernetes-control-plane:
+          url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/40d2b5f2c6a308411dd014636640018e1a45288a/manifests/kubernetesControlPlane-prometheusRule.yaml
+        kubernetes:
+          url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/40d2b5f2c6a308411dd014636640018e1a45288a/manifests/kubePrometheus-prometheusRule.yaml
+        kube-state-metrics:
+          url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/40d2b5f2c6a308411dd014636640018e1a45288a/manifests/kubeStateMetrics-prometheusRule.yaml
+        node-exporter:
+          url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/40d2b5f2c6a308411dd014636640018e1a45288a/manifests/nodeExporter-prometheusRule.yaml
+        vmhealth:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/61a1b431e4d2ba1339ccad18d1c12825cada51a1/deployment/docker/rules/alerts-health.yml
+        vmagent:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/61a1b431e4d2ba1339ccad18d1c12825cada51a1/deployment/docker/rules/alerts-vmagent.yml
+        vmalert:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/61a1b431e4d2ba1339ccad18d1c12825cada51a1/deployment/docker/rules/alerts-vmalert.yml
+        vmsingle:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/61a1b431e4d2ba1339ccad18d1c12825cada51a1/deployment/docker/rules/alerts-single-node.yml
+        vmoperator:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/operator/91b25e7b80b0e01c40c7558aafce1bc9cfb5719d/config/alerting/vmoperator-rules.yaml
+        vlhealth:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/f02860e9d96042d4b315fccca466b8d66d83e5b3/deployment/docker/rules/alerts-health.yml
+        vlagent:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/f02860e9d96042d4b315fccca466b8d66d83e5b3/deployment/docker/rules/alerts-vlagent.yml
+        victorialogs:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/f02860e9d96042d4b315fccca466b8d66d83e5b3/deployment/docker/rules/alerts-vlogs.yml
+    external:
+      grafana:
+        host: https://grafana.${SECRET_DOMAIN}
+        datasource: prometheus
+    alertmanager:
+      config:
+        route:
+          receiver: pushover
+          group_by: ["alertname", "cluster", "job"]
+          group_interval: 5m
+          group_wait: 1m
+          repeat_interval: 12h
+          routes:
+            - receiver: blackhole
+              matchers: ['alertname = "InfoInhibitor"']
+            - receiver: heartbeat
+              matchers: ['alertname = "Watchdog"']
+              group_wait: 0s
+              repeat_interval: 2m30s
+            - receiver: pushover
+              matchers: ['alertname = "UpsOnBattery"']
+              group_wait: 0s
+            - receiver: pushover
+              matchers: ['severity = "critical"']
+        inhibit_rules:
+          - equal: ["alertname", "namespace"]
+            source_matchers: ['severity = "critical"']
+            target_matchers: ['severity = "warning"']
+        receivers:
+          - name: blackhole
+          - name: heartbeat
+            webhook_configs:
+              - url_file: /etc/vm/secrets/alertmanager-secret/ALERTMANAGER_HEARTBEAT_URL
+          - name: pushover
+            pushover_configs:
+              - html: true
+                message: |-
+                  {{- range .Alerts }}
+                    {{- if ne .Annotations.description "" }}
+                      {{ .Annotations.description }}
+                    {{- else if ne .Annotations.summary "" }}
+                      {{ .Annotations.summary }}
+                    {{- else if ne .Annotations.message "" }}
+                      {{ .Annotations.message }}
+                    {{- else }}
+                      Alert description not available
+                    {{- end }}
+                    {{- if gt (len .Labels.SortedPairs) 0 }}
+                      <small>
+                        {{- range .Labels.SortedPairs }}
+                          <b>{{ .Name }}:</b> {{ .Value }}
+                        {{- end }}
+                      </small>
+                    {{- end }}
+                  {{- end }}
+                priority: |-
+                  {{ if eq .Status "firing" }}1{{ else }}0{{ end }}
+                send_resolved: true
+                sound: gamelan
+                title: >-
+                  [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}
+                token_file: /etc/vm/secrets/alertmanager-secret/ALERTMANAGER_PUSHOVER_TOKEN
+                ttl: 24h
+                url_title: View in Alertmanager
+                user_key_file: /etc/vm/secrets/alertmanager-secret/PUSHOVER_USER_KEY
+      monzoTemplate:
+        enabled: false
+      route:
+        enabled: true
+        hostnames:
+          - alertmanager.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+      spec:
+        externalURL: https://alertmanager.${SECRET_DOMAIN}
+        image:
+          repository: prometheus/alertmanager
+        secrets:
+          - alertmanager-secret
+        storage:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: ceph-block
+              resources:
+                requests:
+                  storage: 1Gi
+    vmagent:
+      spec:
+        # On another node, vmagent keeps scraping into its queue while the
+        # vmsingle node restarts
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: vmsingle
+                  topologyKey: kubernetes.io/hostname
+        extraArgs:
+          # Hides dropped targets and pre-relabel labels on the targets page
+          promscrape.dropOriginalLabels: "true"
+          # kube-apiserver serves about 13 MB of metrics, close to the 16 MiB
+          # default
+          promscrape.maxScrapeSize: 32MiB
+        # A CPU request stops the operator from adding its default CPU limit
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+        useStrictSecurity: true
+    vmsingle:
+      route:
+        enabled: true
+        hostnames:
+          - prometheus.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+      spec:
+        extraArgs:
+          # Past 30 days, one sample per 5 minutes; past 180 days, one per hour
+          downsampling.period: 30d:5m,180d:1h
+        resources:
+          requests:
+            cpu: 150m
+            memory: 1Gi
+          limits:
+            memory: 4Gi
+        retentionPeriod: 1y
+        storage:
+          storageClassName: ceph-block
+          resources:
+            requests:
+              storage: 100Gi
+          dataSourceRef:
+            apiGroup: kopiur.home-operations.com
+            kind: Restore
+            name: vmsingle
+        useStrictSecurity: true
+    vlsingle:
+      enabled: true
+      route:
+        enabled: true
+        hostnames:
+          - vlogs.${SECRET_DOMAIN}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+      spec:
+        resources:
+          requests:
+            cpu: 25m
+            memory: 1Gi
+        # Whole days go, oldest first, at the limit; 60Gi keeps 20% free
+        retentionMaxDiskSpaceUsageBytes: 45GiB
+        retentionPeriod: 1y
+        storage:
+          storageClassName: ceph-block
+          resources:
+            requests:
+              storage: 60Gi
+          dataSourceRef:
+            apiGroup: kopiur.home-operations.com
+            kind: Restore
+            name: vlsingle
+        useStrictSecurity: true
+    vlagent:
+      enabled: true
+      spec:
+        k8sCollector:
+          decolorizeFields:
+            - _msg
+          streamFields:
+            - kubernetes.pod_name
+            - kubernetes.pod_namespace
+            - kubernetes.container_name
+            - kubernetes.pod_labels.app.kubernetes.io/name
+        remoteWriteSettings:
+          maxDiskUsagePerURL: 10GB
+    prometheus-node-exporter:
+      image:
+        # The same binary without busybox's shell, as kube-prometheus-stack ran it
+        distroless: true
+    kubelet:
+      vmScrape:
+        spec:
+          # This list replaces the chart's rules, which also copy every node
+          # label onto each series
+          relabelConfigs:
+            - sourceLabels: [__metrics_path__]
+              targetLabel: metrics_path
+            - targetLabel: job
+              replacement: kubelet
+    kubeApiServer:
+      vmScrape:
+        spec:
+          endpoints:
+            - bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+              # The first rule drops the finer duration buckets; the second
+              # drops whole histograms (onedr0p/home-ops#12246)
+              metricRelabelConfigs:
+                - action: drop
+                  regex: (etcd_request|apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\.15|0\.2|0\.3|0\.35|0\.4|0\.45|0\.6|0\.7|0\.8|0\.9|1\.25|1\.5|1\.75|2|3|3\.5|4|4\.5|6|7|8|9|15|20|40|45|50)(\.0)?
+                  sourceLabels: [__name__, le]
+                - action: drop
+                  regex: (apiserver_request_body_size_bytes|apiserver_response_sizes|apiserver_storage_list_duration_seconds|apiserver_watch_cache_initialization_duration_seconds|apiserver_watch_cache_read_wait_seconds|apiserver_watch_events_dispatch_duration_seconds|apiserver_watch_events_sizes|apiserver_watch_list_duration_seconds|etcd_request_duration_seconds)_(bucket|count|sum)
+                  sourceLabels: [__name__]
+              port: https
+              scheme: https
+              tlsConfig:
+                caFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+                serverName: kubernetes
+    kubeControllerManager:
+      vmScrape:
+        spec:
+          endpoints:
+            - bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+              port: http-metrics
+              scheme: https
+              tlsConfig:
+                insecureSkipVerify: true
+    kubeEtcd:
+      service:
+        port: 2381
+        targetPort: 2381
+        selector:
+          component: kube-apiserver # etcd runs on the control plane nodes
+      vmScrape:
+        spec:
+          endpoints:
+            - port: http-metrics
+              scheme: http
+    kubeScheduler:
+      vmScrape:
+        spec:
+          endpoints:
+            - bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+              port: http-metrics
+              scheme: https
+              tlsConfig:
+                insecureSkipVerify: true
+    extraRules:
+      disk-performance-rules:
+        groups:
+          - name: disk-performance
+            rules:
+              # Reads are left out: the weekly fstrim stalls them for seconds.
+              # 10ms is 2.5x the worst hourly average seen over 14 days.
+              - alert: NodeDiskWriteLatencyHigh
+                annotations:
+                  summary: Average write latency on {{ $labels.device }} at {{ $labels.instance }} has been above 10ms over the last hour
+                expr: rate(node_disk_write_time_seconds_total{device=~"sda|nvme0n1"}[1h]) / rate(node_disk_writes_completed_total{device=~"sda|nvme0n1"}[1h]) > 0.01
+                for: 30m
+                labels:
+                  severity: warning
+              # 16ms is a bucket boundary, so this is exact: over 1% of the
+              # hour's WAL fsyncs were slower than 16ms. etcd's 10ms guidance
+              # falls inside the 8-16ms bucket and is only interpolated.
+              - alert: EtcdWalFsyncSlow
+                annotations:
+                  summary: etcd WAL fsync p99 on {{ $labels.instance }} has been above 16ms over the last hour
+                expr: histogram_quantile(0.99, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job="kube-etcd"}[1h]))) > 0.016
+                for: 30m
+                labels:
+                  severity: warning
+      dockerhub-rules:
+        groups:
+          - name: dockerhub
+            rules:
+              - alert: DockerhubRateLimitRisk
+                annotations:
+                  summary: There are {{ $value }} containers pulling from Docker Hub
+                expr: count(time() - container_last_seen{image=~"(docker.io).*",container!=""} < 30) > 100
+                labels:
+                  severity: critical
+      oom-rules:
+        groups:
+          - name: oom
+            rules:
+              - alert: OomKilled
+                annotations:
+                  summary: Container {{ $labels.container }} in pod {{ $labels.namespace }}/{{ $labels.pod }} has been OOMKilled {{ $value }} times in the last 10 minutes
+                expr: (kube_pod_container_status_restarts_total - kube_pod_container_status_restarts_total offset 10m >= 1) and ignoring (reason) min_over_time(kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}[10m]) == 1
+                labels:
+                  severity: critical

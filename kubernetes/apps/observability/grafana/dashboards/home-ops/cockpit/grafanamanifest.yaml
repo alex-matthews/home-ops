@@ -1060,12 +1060,8 @@ spec:
             id: 55
             title: Monitoring
             description: >-
-              Prometheus scrape targets that are currently down. Shows OK when all
+              Scrape targets that are currently down. Shows OK when all
               targets are up.
-            links:
-              - title: Prometheus targets
-                url: https://prometheus.${SECRET_DOMAIN}/targets
-                targetBlank: true
             data:
               kind: QueryGroup
               spec:
@@ -1212,8 +1208,8 @@ spec:
               and backup signals. Shows an all-clear row when no category has
               findings.
             links:
-              - title: Prometheus
-                url: https://prometheus.${SECRET_DOMAIN}
+              - title: VictoriaMetrics
+                url: https://prometheus.${SECRET_DOMAIN}/vmui/
                 targetBlank: true
               - title: Alertmanager
                 url: https://alertmanager.${SECRET_DOMAIN}/#/alerts
@@ -1570,11 +1566,11 @@ spec:
           targetBlank: true
           includeVars: false
           keepTime: false
-        - title: Prometheus
+        - title: VictoriaMetrics
           type: link
           icon: external link
           tooltip: ""
-          url: https://prometheus.${SECRET_DOMAIN}
+          url: https://prometheus.${SECRET_DOMAIN}/vmui/
           tags: []
           asDropdown: false
           targetBlank: true

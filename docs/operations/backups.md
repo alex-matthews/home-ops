@@ -38,10 +38,10 @@ Restore testing: the 2026-09-03 full rebuild restored the protected apps from
 the local repository. No protected app has an off-site restore test;
 PostgreSQL's R2 drills do not fill that gap.
 
-Outside coverage by decision: observability claims; Hermes runtime state, on
-a plain claim with no backup. Garage setup and upgrades need the operator's
-NAS runbook, which is not tracked here; obtain it before a recovery window
-needs it.
+Exceptions by decision: Hermes runtime state, on a plain claim with no backup;
+VictoriaMetrics and VictoriaLogs, with their own nightly policies to the local
+repository only. Garage setup and upgrades need the operator's NAS runbook,
+which is not tracked here; obtain it before a recovery window needs it.
 
 ## Maintenance and health
 
