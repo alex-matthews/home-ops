@@ -383,26 +383,26 @@ url_api = "https://api.github.com/repos/getsops/sops/releases/assets/486808198"
 provenance = "cosign"
 
 [[tools.talosctl]]
-version = "1.14.8"
+version = "1.15.0-rc.0"
 backend = "aqua:siderolabs/talos"
-specifiers = ["1.14.8"]
+specifiers = ["1.15.0-rc.0"]
 
 [tools.talosctl."platforms.linux-arm64"]
-checksum = "sha256:8ccbb38dce92262f72f1f520b19c64c1f74cae9f21e3419f86aaf170cb0083b0"
-url = "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-linux-arm64"
-url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/855010445"
+checksum = "sha256:f5aa0f0c7293feef0b1475cbc02d5fe727925a05c0f39dc1bf71ad8ebf85c429"
+url = "https://github.com/siderolabs/talos/releases/download/v1.15.0-rc.0/talosctl-linux-arm64"
+url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/856641466"
 provenance = "cosign"
 
 [tools.talosctl."platforms.linux-x64"]
-checksum = "sha256:cb13f4841d9c41763bf5e95a8a069bfac5d5e914bb99d4d0f3d53ce3b63a7ece"
-url = "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-linux-amd64"
-url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/855010468"
+checksum = "sha256:efa65cd6be20d8ad0a406285d07163cb182ecf0af333c91e1740cc1dd555d736"
+url = "https://github.com/siderolabs/talos/releases/download/v1.15.0-rc.0/talosctl-linux-amd64"
+url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/856641429"
 provenance = "cosign"
 
 [tools.talosctl."platforms.macos-arm64"]
-checksum = "sha256:36d7d40bed75ce03e9a8e78b782b7d56b75d819fe2fe27447388149e4ab83c84"
-url = "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-darwin-arm64"
-url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/855010427"
+checksum = "sha256:7093af2dbeedbcf3aa43d1326654d74b9741d8943652f28ebeaa8d796baa6119"
+url = "https://github.com/siderolabs/talos/releases/download/v1.15.0-rc.0/talosctl-darwin-arm64"
+url_api = "https://api.github.com/repos/siderolabs/talos/releases/assets/856641416"
 provenance = "cosign"
 
 [[tools.yq]]
