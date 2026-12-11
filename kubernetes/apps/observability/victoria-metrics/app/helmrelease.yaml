@@ -83,6 +83,14 @@ spec:
             # a reset. increase_prometheus keeps PromQL's semantics, so a new
             # series' first sample is not counted as a rise from zero.
             expr: increase_prometheus(etcd_server_leader_changes_seen_total{job=~".*etcd.*"}[15m]) >= 4
+      groups:
+        vl-health:
+          rules:
+            ServiceDown:
+              spec:
+                # The operator names VLSingle's scrape job after its Service,
+                # vlsingle-victoria-metrics, which the upstream regex misses
+                expr: up{job=~".*(victoria-?logs|vlsingle|vlstorage|vlselect|vlinsert|vlagent).*"} == 0
       # The sync job fetches these when the chart deploys; pinned so a rule
       # changes only in a reviewed commit
       sources:
