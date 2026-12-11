@@ -28,7 +28,7 @@ jq = "1.8.2"
 # bump it with the kopiur chart, not independently. mise exposes it as
 # `kopiur`, not `kubectl-kopiur`, so invoke it directly rather than as a
 # kubectl plugin.
-"github:home-operations/kopiur" = "0.11.4"
+"github:home-operations/kopiur" = "0.11.5"
 kubectl = "1.37.4"
 kustomize = "5.8.3"
 lefthook = "2.3.2"
