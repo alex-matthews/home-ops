@@ -29,6 +29,7 @@ spec:
         - kustomize-controller
         - helm-controller
         - notification-controller
+        - source-watcher
       sync:
         url: https://github.com/alex-matthews/home-ops
         ref: refs/heads/main
