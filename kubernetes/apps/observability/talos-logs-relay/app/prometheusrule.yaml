@@ -1,0 +1,32 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: talos-logs-relay
+spec:
+  groups:
+    - name: talos-logs-relay.rules
+      rules:
+        # Fluent Bit counts an unreachable VictoriaLogs or a 5xx response as a
+        # retry, not an error: retries that last past `for` catch a stuck relay
+        # even on a quiet node, and the chunk backlog catches a slow one. The
+        # error and drop windows are longer than `for`, so a single lost batch
+        # still fires.
+        - alert: TalosLogsNotShipping
+          expr: |-
+            max by (pod) (
+              (increase(fluentbit_output_retries_total{job="talos-logs-relay", name="victorialogs"}[5m]) > 0)
+              or
+              (increase(fluentbit_output_errors_total{job="talos-logs-relay", name="victorialogs"}[30m]) > 0)
+              or
+              (increase(fluentbit_output_dropped_records_total{job="talos-logs-relay", name="victorialogs"}[30m]) > 0)
+              or
+              (last_over_time(fluentbit_storage_fs_chunks{job="talos-logs-relay"}[5m]) > 10)
+            )
+          for: 15m
+          annotations:
+            summary: >-
+              Relay {{ $labels.pod }} cannot deliver the Talos logs of its node to VictoriaLogs
+          labels:
+            severity: critical

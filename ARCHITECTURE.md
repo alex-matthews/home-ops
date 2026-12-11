@@ -18,7 +18,7 @@ declared configuration, not evidence of live health or successful recovery.
 
 | Layer                          | Source of truth                                           | Who applies changes                                                                                  | What Git alone cannot recover                                                                               |
 | ------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Talos machine configuration    | Templates under [talos/](talos/README.md)                 | An operator renders and applies configuration; Tuppr resources request version upgrades              | The externally held credentials needed to render and apply it; editing a template changes no node by itself |
+| Talos machine configuration    | Templates under [talos/](talos/README.md)                 | An operator renders and applies configuration; tuppr resources request version upgrades              | The externally held credentials needed to render and apply it; editing a template changes no node by itself |
 | Kubernetes resources           | `kubernetes/` on `main`                                   | Flux, continuously                                                                                   | Anything created interactively in the cluster                                                               |
 | External services and hardware | Router, Cloudflare account and tunnel, 1Password, the NAS | Mixed: accounts and hardware are configured outside; controllers manage DNS records and certificates | Accounts, vault contents, NAS contents and records no controller manages                                    |
 | Application data               | Volumes, databases, backup repositories                   | Workloads at runtime; backup controllers on schedule                                                 | Data never backed up, or whose repository is gone                                                           |
@@ -31,7 +31,7 @@ operator renders and applies the [machine configuration](talos/README.md)
 from the templates in Git, using credentials held outside the repository.
 Editing a template therefore changes no node until someone applies the
 result, and a clone on its own is not enough to apply it again later. The
-Tuppr resources that Flux manages request Talos and Kubernetes version
+tuppr resources that Flux manages request Talos and Kubernetes version
 upgrades on the running nodes; they are not the path by which template edits
 reach a machine.
 
@@ -118,11 +118,10 @@ CI is evidence for review, not proof that a change works in the cluster. The
 `main` ruleset requires Build Success and Konflate; everything else advises
 or alarms.
 
-- **Build Success** closes [one workflow](.github/workflows/ci.yaml), shaped
-  like onedr0p's. It fails unless Lint, Flate and Chart Verify's Coverage and
-  Fixtures jobs passed; Coverage runs on pull requests only, so a push to
-  `main` may skip it. A job joins or leaves the required set without a
-  ruleset change.
+- **Build Success** closes [one workflow](.github/workflows/ci.yaml). It
+  fails unless Lint, Flate, Talos and Chart Verify's Coverage and Fixtures
+  jobs passed; Coverage runs on pull requests only, so a push to `main` may
+  skip it. A job joins or leaves the required set without a ruleset change.
 - **Lint** runs on every pull request: actionlint and zizmor on workflows,
   ShellCheck at warning level on shell scripts, and oxfmt on JSON, TOML,
   YAML and Markdown. It checks no links or prose.

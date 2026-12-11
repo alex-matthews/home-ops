@@ -45,7 +45,7 @@ Rules for filling it in:
 - Mirror every stop with an explicit restart and verification step. Check
   whether Git owns the replica field; resuming a HelmRelease alone is not
   proof that a manually stopped workload will return.
-- Note which guardrails are expected to trip (for example Tuppr blocking
+- Note which guardrails are expected to trip (for example tuppr blocking
   upgrades during a restore) so they are not misread as failures.
 - Record the baseline the guards compare against: the expected restore
   points, the workloads that mount each target, and file counts and

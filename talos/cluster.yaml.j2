@@ -2,11 +2,12 @@
 version: v1alpha1
 machine:
   ca:
-    crt: op://kubernetes/talos/MACHINE_CA_CRT
+    crt: {{ certs.os.crt }}
   features:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
     rbac: true
+  # See #2057.
   kubelet:
     defaultRuntimeSeccompProfileEnabled: true
     disableManifestsDirectory: true
@@ -24,122 +25,20 @@ machine:
           - rshared
           - rw
     image: ghcr.io/siderolabs/kubelet:v1.37.4
-  token: op://kubernetes/talos/MACHINE_TOKEN
+  # talos-logs-relay listens here on the host network.
+  logging:
+    destinations:
+      - endpoint: tcp://127.0.0.1:6050/
+        format: json_lines
+        extraTags:
+          node: {{ node }}
+  token: {{ trustdinfo.token }}
 cluster:
-  ca:
-    crt: op://kubernetes/talos/CLUSTER_CA_CRT
-  clusterName: main
-  controlPlane:
-    # k8s.internal is manually maintained on the router.
-    endpoint: https://k8s.internal:6443
-  token: op://kubernetes/talos/CLUSTER_TOKEN
+  token: {{ secrets.bootstraptoken }}
 ---
 apiVersion: v1alpha1
-kind: KubeNetworkConfig
-dnsDomain: cluster.local
-podSubnets:
-  - 10.69.0.0/16
-serviceSubnets:
-  - 10.96.0.0/16
----
-apiVersion: v1alpha1
-kind: KubeNodeConfig
-nodeIP:
-  validSubnets:
-    - 192.168.1.0/24
-labels:
-  node.kubernetes.io/gpu: "true"
-  topology.kubernetes.io/region: main
----
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-installer:
-  image: factory.talos.dev/metal-installer/{{ schematic }}:v1.15.0-rc.0
-provisioning:
-  diskSelector:
-    match: disk.model == "Samsung SSD 870"
-  wipe: false
----
-apiVersion: v1alpha1
-kind: FilesystemTrimConfig
-interval: 168h0m0s
----
-apiVersion: v1alpha1
-kind: FilesystemScrubConfig
-interval: 168h0m0s
----
-apiVersion: v1alpha1
-kind: DiscoveryServiceConfig
-name: default
-endpoint: https://discovery.talos.dev/
----
-apiVersion: v1alpha1
-kind: DiscoveryIdentityConfig
-clusterID: op://kubernetes/talos/CLUSTER_ID
-clusterSecret: op://kubernetes/talos/CLUSTER_SECRET
----
-apiVersion: v1alpha1
-kind: ResolverConfig
-hostDNS:
-  enabled: true
-  forwardKubeDNSToHost: true # Requires Cilium socketLB features
-  resolveMemberNames: true
----
-apiVersion: v1alpha1
-kind: KubePrismConfig
-port: 7445
----
-apiVersion: v1alpha1
-kind: KernelModuleConfig
-name: nbd
----
-apiVersion: v1alpha1
-kind: SysctlConfig
-params:
-  fs.inotify.max_user_instances: "8192"
-  fs.inotify.max_user_watches: "1048576"
-  net.core.default_qdisc: fq
-  net.core.rmem_max: "67108864"
-  net.core.wmem_max: "67108864"
-  net.ipv4.neigh.default.gc_thresh1: "4096"
-  net.ipv4.neigh.default.gc_thresh2: "8192"
-  net.ipv4.neigh.default.gc_thresh3: "16384"
-  net.ipv4.ping_group_range: 0 2147483647
-  net.ipv4.tcp_mtu_probing: "1"
-  net.ipv4.tcp_congestion_control: bbr
-  net.ipv4.tcp_fastopen: "3"
-  net.ipv4.tcp_notsent_lowat: "131072"
-  net.ipv4.tcp_rmem: 4096 131072 67108864
-  net.ipv4.tcp_slow_start_after_idle: "0"
-  net.ipv4.tcp_window_scaling: "1"
-  net.ipv4.tcp_wmem: 4096 65536 67108864
-  user.max_user_namespaces: "11255"
----
-apiVersion: v1alpha1
-kind: EtcFileConfig
-name: nfsmount.conf
-mode: 0o644
-contents: |
-  [ NFSMount_Global_Options ]
-  nfsvers=4.1
-  hard=True
-  nconnect=16
-  noatime=True
----
-apiVersion: v1alpha1
-kind: CRICustomizationConfig
-name: containerd
-content: |
-  [plugins."io.containerd.cri.v1.images"]
-    discard_unpacked_layers = false
-  [plugins."io.containerd.cri.v1.runtime"]
-    cdi_spec_dirs = ["/var/cdi/static", "/var/cdi/dynamic"]
-    device_ownership_from_security_context = true
----
-apiVersion: v1alpha1
-kind: WatchdogTimerConfig
-device: /dev/watchdog0
-timeout: 5m
+kind: HostnameConfig
+hostname: {{ node }}
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig
@@ -159,3 +58,137 @@ name: net0
 # nodes get no address. The router's leases were issued with no client
 # identifier; sending one risks a different address.
 clientIdentifier: none
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+hostDNS:
+  enabled: true
+  forwardKubeDNSToHost: true # Requires Cilium socketLB features
+  logLevel: info
+  resolveMemberNames: true
+---
+apiVersion: v1alpha1
+kind: DiscoveryServiceConfig
+name: default
+endpoint: https://discovery.talos.dev/
+---
+apiVersion: v1alpha1
+kind: DiscoveryIdentityConfig
+clusterID: {{ cluster.id }}
+clusterSecret: {{ cluster.secret }}
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/metal-installer/{{ schematic }}:v1.15.0-rc.0
+provisioning:
+  diskSelector:
+    match: disk.model == "Samsung SSD 870"
+  wipe: false
+---
+apiVersion: v1alpha1
+kind: FilesystemTrimConfig
+interval: 168h0m0s
+---
+apiVersion: v1alpha1
+kind: FilesystemScrubConfig
+interval: 168h0m0s
+---
+apiVersion: v1alpha1
+kind: WatchdogTimerConfig
+device: /dev/watchdog0
+timeout: 5m
+---
+apiVersion: v1alpha1
+kind: KmsgLogConfig
+name: talos-logs-relay
+url: tcp://127.0.0.1:6050/
+extraTags:
+  node: {{ node }}
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nbd # Stops rook-ceph log spam
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  fs.inotify.max_user_instances: "8192"
+  fs.inotify.max_user_watches: "1048576"
+  net.core.default_qdisc: fq
+  net.core.rmem_max: "67108864"
+  net.core.wmem_max: "67108864"
+  net.ipv4.neigh.default.gc_thresh1: "4096"
+  net.ipv4.neigh.default.gc_thresh2: "8192"
+  net.ipv4.neigh.default.gc_thresh3: "16384"
+  net.ipv4.ping_group_range: 0 2147483647
+  net.ipv4.tcp_congestion_control: bbr
+  net.ipv4.tcp_fastopen: "3"
+  net.ipv4.tcp_mtu_probing: "1"
+  net.ipv4.tcp_notsent_lowat: "131072"
+  net.ipv4.tcp_rmem: 4096 131072 67108864
+  net.ipv4.tcp_slow_start_after_idle: "0"
+  net.ipv4.tcp_window_scaling: "1"
+  net.ipv4.tcp_wmem: 4096 65536 67108864
+  user.max_user_namespaces: "11255"
+---
+apiVersion: v1alpha1
+kind: EtcFileConfig
+name: nfs.conf
+mode: 0o644
+contents: |
+  [nfsrahead]
+  nfs4=16384
+  default=128
+---
+apiVersion: v1alpha1
+kind: EtcFileConfig
+name: nfsmount.conf
+mode: 0o644
+# 4.1 is the NAS's maximum: a mount asking for 4.2 fails rather than falling back.
+contents: |
+  [ NFSMount_Global_Options ]
+  nfsvers=4.1
+  hard=True
+  nconnect=16
+  noatime=True
+  rsize=1048576
+  wsize=1048576
+---
+apiVersion: v1alpha1
+kind: CRICustomizationConfig
+name: containerd
+content: |
+  [plugins."io.containerd.cri.v1.images"]
+    discard_unpacked_layers = false
+  [plugins."io.containerd.cri.v1.runtime"]
+    cdi_spec_dirs = ["/var/cdi/static", "/var/cdi/dynamic"]
+    device_ownership_from_security_context = true
+---
+apiVersion: v1alpha1
+kind: KubeClusterConfig
+clusterName: main
+# k8s.internal is manually maintained on the router.
+endpoint: https://k8s.internal:6443
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets:
+    - 192.168.1.0/24
+labels:
+  node.kubernetes.io/gpu: "true"
+  topology.kubernetes.io/region: main
+---
+apiVersion: v1alpha1
+kind: KubeNetworkConfig
+dnsDomain: cluster.local
+podSubnets:
+  - 10.69.0.0/16
+serviceSubnets:
+  - 10.96.0.0/16
+---
+apiVersion: v1alpha1
+kind: KubePrismConfig
+port: 7445
+readinessCheck: true

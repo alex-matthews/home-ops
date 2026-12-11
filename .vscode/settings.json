@@ -28,7 +28,7 @@
     "observability": "folder_audit",
     "openebs-system": "folder_database",
     "rook-ceph": "folder_database",
-    "system-upgrade": "folder_config",
+    "tuppr-system": "folder_config",
     "alerts": "folder_audit",
     "zeroscaler": "folder_connection",
     "sops": "folder_security"

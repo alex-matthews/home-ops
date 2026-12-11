@@ -85,6 +85,31 @@ jobs:
       - name: Run Flate
         run: mise exec -- flate test
 
+  # Renders every node's machine configuration with a throwaway secrets
+  # bundle, so it needs no 1Password and contacts no node.
+  talos:
+    name: Talos
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          minimum_release_age: 3d
+          cache: false
+          install_args: talosctl github:mitsuhiko/minijinja
+
+      - name: Validate Talos configs
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
+        run: mise run //talos:validate
+
   # Offline. Every chart source carries one verify block or one declared
   # exclusion, and a removed or changed identity needs verify/declared.
   coverage:
@@ -257,6 +282,7 @@ jobs:
       - fixtures
       - flate
       - lint
+      - talos
     runs-on: ubuntu-26.04
     permissions: {}
     steps:

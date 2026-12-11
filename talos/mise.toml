@@ -43,10 +43,16 @@ extends = "node"
 raw = true
 run = '''
 schematic="$(mise run //talos:schematic-id "$usage_node")"
+secrets="$(mise run //talos:secrets)"
 role="controlplane"
 [[ ! -f "nodes/workers/${usage_node}.yaml.j2" ]] || role="workers"
-cluster="$(mise run //:template cluster.yaml.j2 -D "schematic=${schematic}")"
-role_patch="$(mise run //:template "${role}.yaml.j2")"
+# A minijinja-cli error prints the values near the failing line, so the two
+# layers that read the bundle hide it; validate shows it with a throwaway one.
+hint="Its error would print secrets; run //talos:validate, and if that passes, the bundle lacks a key"
+cluster="$(mise run //:template cluster.yaml.j2 - -D "schematic=${schematic}" -D "node=${usage_node}" <<<"$secrets" 2>/dev/null)" ||
+    mise run //:log fatal "Rendering the cluster layer failed" hint "$hint"
+role_patch="$(mise run //:template "${role}.yaml.j2" - <<<"$secrets" 2>/dev/null)" ||
+    mise run //:log fatal "Rendering the ${role} layer failed" hint "$hint"
 node_patch="$(mise run //:template "nodes/${role}/${usage_node}.yaml.j2")"
 talosctl machineconfig patch <(printf '%s\n' "$cluster") \
     -p @<(printf '%s\n' "$role_patch") \
@@ -158,12 +164,22 @@ image="$(mise run //talos:render-config "$usage_node" | yq -r -e 'select(.kind =
 talosctl -n "$usage_node" upgrade -i "$image" --timeout=10m ${args[@]+"${args[@]}"}
 '''
 
-# Renders as apply-node does, so a human runs it; it contacts no node.
+# A bundle generated in memory, which nothing trusts or keeps, stands in for
+# the real one: no 1Password, no node and no factory call, so CI runs it too.
 [tasks.validate]
-description = "Validate every node's rendered config with talosctl validate --strict"
+description = "Validate every node's config with a generated secrets bundle"
 run = '''
+secrets="$(talosctl gen secrets -o -)"
 for node in nodes/*/*.yaml.j2; do
-    mise run //talos:render-config "$(basename "$node" .yaml.j2)" | talosctl validate --strict --mode metal --config /dev/stdin
+    name="$(basename "$node" .yaml.j2)"
+    role="$(basename "$(dirname "$node")")"
+    cluster="$(minijinja-cli cluster.yaml.j2 - -D schematic=validate -D "node=${name}" <<<"$secrets")"
+    role_patch="$(minijinja-cli "${role}.yaml.j2" - <<<"$secrets")"
+    node_patch="$(minijinja-cli "$node")"
+    talosctl machineconfig patch <(printf '%s\n' "$cluster") \
+        -p @<(printf '%s\n' "$role_patch") \
+        -p @<(printf '%s\n' "$node_patch") |
+        talosctl validate --strict --mode metal --config /dev/stdin
 done
 '''
 
@@ -189,4 +205,16 @@ file="schematics/${usage_node:-}.yaml.j2"
 [[ -f "$file" ]] || file="schematic.yaml.j2"
 schematic="$(mise run //:template "$file")"
 printf '%s\n' "$schematic" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -er '.id | select(test("^[0-9a-f]{64}$"))'
+'''
+
+# The bundle `talosctl gen secrets` writes, kept as one 1Password document.
+# Its item ID lives in the untracked .secrets.env, so the repository names
+# no vault or item.
+[tasks.secrets]
+hide = true
+raw = true
+run = '''
+[[ -n "${TALOS_SECRETS:-}" ]] ||
+    mise run //:log fatal "Set TALOS_SECRETS in .secrets.env to the 1Password item ID of the Talos secrets bundle"
+op document get "$TALOS_SECRETS"
 '''

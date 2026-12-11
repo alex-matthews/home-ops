@@ -2,15 +2,15 @@
 
 Verified 2026-10-05 against the repository at `main`; not against a live
 rollout. The health checks and the stop procedure were re-checked on
-2026-10-26 against Tuppr 0.5.10 and talosctl v1.14.2 source.
+2026-10-26 against tuppr 0.5.10 and talosctl v1.14.2 source.
 
-Tuppr owns Talos and Kubernetes version rollouts. Machine-configuration
+tuppr owns Talos and Kubernetes version rollouts. Machine-configuration
 changes belong to [talos/README](../../../../talos/README.md); boot failures
 to [node boot](../../../../docs/recovery/node-boot.md).
 
 ## How a rollout runs
 
-Merging a bump under [tuppr/upgrades](../../../../kubernetes/apps/system-upgrade/tuppr/upgrades)
+Merging a bump under [tuppr/upgrades](../../../../kubernetes/apps/tuppr-system/tuppr/upgrades)
 requests the rollout. The current policy pre-pulls installers and upgrades
 one node at a time. Its health checks require no Running Kopiur Snapshot, no
 Resolving or Restoring Restore, Ceph `HEALTH_OK`, every CNPG cluster in its
@@ -27,7 +27,7 @@ an upgrade at its next check until the owner decides whether to uncordon it.
 
 Check the declared policy before relying on this sequence: parallelism or
 pre-hooks can change it. The [controller](https://redirect.github.com/home-operations/tuppr/blob/ca8bf1e1cfea73d6ebcbd0face6c73b75be46a73/internal/controller/talosupgrade/upgrade.go)
-was checked at Tuppr 0.5.10; this is not a live rollout result.
+was checked at tuppr 0.5.10; this is not a live rollout result.
 
 ## Before merging
 
@@ -72,7 +72,7 @@ state. The annotation is not in Git: after Flux next applies
 Once the recovery is explicitly approved, recover the node, verify its
 running version and API/etcd health, check cordon/taint state, and restore
 scheduling as authorised. Require Ceph `HEALTH_OK` before proceeding. Resetting
-Tuppr with its `tuppr.home-operations.com/reset` annotation is a separate live
+tuppr with its `tuppr.home-operations.com/reset` annotation is a separate live
 mutation requiring approval after those checks; do not treat retry as recovery.
 Use [observability](../../../../docs/operations/observability.md) for alerts
 and retained Job logs.
@@ -89,5 +89,5 @@ The [descheduler policy](../../../../kubernetes/apps/kube-system/descheduler)
 balances requested CPU and memory with bounded evictions, excluding
 unschedulable destinations. Check classification/eviction logs and requests,
 not pod counts; convergence is not guaranteed. Keep eviction and placement
-on compatible signals when changing this policy. Tuppr's outdated-node taint
+on compatible signals when changing this policy. tuppr's outdated-node taint
 is a scheduling preference, not a hard destination ban.
