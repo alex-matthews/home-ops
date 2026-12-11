@@ -7,6 +7,9 @@ machine:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
     rbac: true
+  # Kept in v1alpha1: a KubeletConfig document replaces this whole block, and
+  # it has no extraMounts. OpenEBS needs the bind mount until the Servers
+  # rebuild moves its base path under a user volume (#2057).
   kubelet:
     defaultRuntimeSeccompProfileEnabled: true
     disableManifestsDirectory: true
@@ -26,13 +29,17 @@ machine:
     image: ghcr.io/siderolabs/kubelet:v1.37.4
   token: {{ trustdinfo.token }}
 cluster:
-  ca:
-    crt: {{ certs.k8s.crt }}
-  clusterName: main
-  controlPlane:
-    # k8s.internal is manually maintained on the router.
-    endpoint: https://k8s.internal:6443
   token: {{ secrets.bootstraptoken }}
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: {{ node }}
+---
+apiVersion: v1alpha1
+kind: KubeClusterConfig
+clusterName: main
+# k8s.internal is manually maintained on the router.
+endpoint: https://k8s.internal:6443
 ---
 apiVersion: v1alpha1
 kind: KubeNetworkConfig
@@ -83,11 +90,13 @@ kind: ResolverConfig
 hostDNS:
   enabled: true
   forwardKubeDNSToHost: true # Requires Cilium socketLB features
+  logLevel: info
   resolveMemberNames: true
 ---
 apiVersion: v1alpha1
 kind: KubePrismConfig
 port: 7445
+readinessCheck: true
 ---
 apiVersion: v1alpha1
 kind: KernelModuleConfig
