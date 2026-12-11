@@ -22,11 +22,11 @@ repair server-side NFS ownership.
 ## PVC lifecycle
 
 App/PVC renames, component rewiring and substitution changes are migrations.
-Verify recent local **and** remote snapshots before merging them. Flux can
-prune claims, and Delete reclaim can destroy the underlying volume; deletion
-requires separate approval under [maintenance](../../maintenance-window/SKILL.md).
-Model every acting controller: suspending Flux does not stop Kopiur, and a
-parent can undo a child hold.
+Verify recent snapshots in every repository the claim's policy writes to before
+merging them. Flux can prune claims, and Delete reclaim can destroy the
+underlying volume; deletion requires separate approval under
+[maintenance](../../maintenance-window/SKILL.md). Model every acting controller:
+suspending Flux does not stop Kopiur, and a parent can undo a child hold.
 
 A claim protected by the component without a local snapshot fails closed instead
 of receiving an empty volume. Stop for a human decision; this guide supplies no
@@ -35,7 +35,8 @@ population failure belongs to the claiming PVC UID, not necessarily every
 sibling claim. Inspect binding, reason and resolved snapshot. Recreating a
 Restore cannot repopulate a bound claim; re-resolution may select different
 data. Preserve partial data; claimant recreation needs an approved maintenance
-plan.
+plan. VictoriaMetrics and VictoriaLogs claims start empty when no snapshot
+resolves, so a bound claim is not evidence of restored history.
 
 ## Verifying restored content
 

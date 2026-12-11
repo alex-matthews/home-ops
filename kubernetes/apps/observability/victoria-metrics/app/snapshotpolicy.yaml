@@ -41,6 +41,7 @@ spec:
         cron: "H 7 * * *"
         jitter: 30m
     successExpr: "stats.errors == 0"
+    verifyFilesPercent: 5
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/snapshotpolicy_v1alpha1.json
 apiVersion: kopiur.home-operations.com/v1alpha1
@@ -84,3 +85,4 @@ spec:
         cron: "H 7 * * *"
         jitter: 30m
     successExpr: "stats.errors == 0"
+    verifyFilesPercent: 5
