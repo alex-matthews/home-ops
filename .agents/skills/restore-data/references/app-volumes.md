@@ -28,13 +28,14 @@ requires separate approval under [maintenance](../../maintenance-window/SKILL.md
 Model every acting controller: suspending Flux does not stop Kopiur, and a
 parent can undo a child hold.
 
-A protected claim without a local snapshot fails closed instead of receiving
-an empty volume. Stop for a human decision; this guide supplies no fresh-volume
-workaround. In the inspected Kopiur 0.10.11 path, terminal population failure
-belongs to the claiming PVC UID, not necessarily every sibling claim.
-Inspect binding, reason and resolved snapshot. Recreating a Restore cannot
-repopulate a bound claim; re-resolution may select different data. Preserve
-partial data; claimant recreation needs an approved maintenance plan.
+A claim protected by the component without a local snapshot fails closed instead
+of receiving an empty volume. Stop for a human decision; this guide supplies no
+fresh-volume workaround. In the inspected Kopiur 0.10.11 path, terminal
+population failure belongs to the claiming PVC UID, not necessarily every
+sibling claim. Inspect binding, reason and resolved snapshot. Recreating a
+Restore cannot repopulate a bound claim; re-resolution may select different
+data. Preserve partial data; claimant recreation needs an approved maintenance
+plan.
 
 ## Verifying restored content
 

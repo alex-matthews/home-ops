@@ -97,6 +97,7 @@ rules:
       - objectbucket.io
       - observability.giantswarm.io
       - onepassword.com
+      - operator.victoriametrics.com
       - policy
       - postgresql.cnpg.io
       - rbac.authorization.k8s.io

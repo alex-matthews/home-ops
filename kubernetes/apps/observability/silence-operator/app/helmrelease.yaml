@@ -18,6 +18,6 @@ spec:
             subject: "^https://circleci\\.com/api/v2/projects/c8f4d22e-ef11-47ef-ae72-71c531dbae88/pipeline-definitions/70bae409-80ea-5dae-b228-784922f660fa$"
   interval: 1h
   values:
-    alertmanagerAddress: http://kube-prometheus-stack-alertmanager:9093
+    alertmanagerAddress: http://vmalertmanager-victoria-metrics:9093
     networkPolicy:
       enabled: false

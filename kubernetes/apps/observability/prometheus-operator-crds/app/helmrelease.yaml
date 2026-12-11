@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: prometheus-operator-crds
+spec:
+  chart:
+    kind: OCIRepository
+    metadata:
+      annotations:
+        # Signed with Helm provenance (.prov) only, which Flux cannot verify
+        home-ops/chart-verify-exclusion-reason: verifier-gap
+    spec:
+      url: oci://ghcr.io/prometheus-community/charts/prometheus-operator-crds
+      ref:
+        tag: 33.0.2
+  interval: 1h
+  values:
+    crds:
+      annotations:
+        # The chart ships its CRDs as templates, so an uninstall would delete
+        # them and every monitor and rule
+        helm.sh/resource-policy: keep
