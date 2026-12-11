@@ -8,13 +8,16 @@ spec:
   groups:
     - name: talos-logs-relay.rules
       rules:
-        # Fluent Bit does not count connection errors and 5xx responses as
-        # errors, so only the chunk backlog catches an unreachable VictoriaLogs.
-        # The counter windows must be longer than `for`, or a single lost batch
-        # never fires.
+        # Fluent Bit counts an unreachable VictoriaLogs or a 5xx response as a
+        # retry, not an error: retries that last past `for` catch a stuck relay
+        # even on a quiet node, and the chunk backlog catches a slow one. The
+        # error and drop windows are longer than `for`, so a single lost batch
+        # still fires.
         - alert: TalosLogsNotShipping
           expr: |-
             max by (pod) (
+              (increase(fluentbit_output_retries_total{job="talos-logs-relay", name="victorialogs"}[5m]) > 0)
+              or
               (increase(fluentbit_output_errors_total{job="talos-logs-relay", name="victorialogs"}[30m]) > 0)
               or
               (increase(fluentbit_output_dropped_records_total{job="talos-logs-relay", name="victorialogs"}[30m]) > 0)
