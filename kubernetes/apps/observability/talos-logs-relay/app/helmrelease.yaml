@@ -101,7 +101,7 @@ spec:
             logical_op: and
             exclude:
               - $talos-service ^auditd$
-              - $msg ^type=((SYSCALL|CWD|PATH|PROCTITLE|EOE|EXECVE)\s|AVC\s.*tcontext=system_u:object_r:unlabeled_t:s0)
+              - $msg ^type=((SYSCALL|CWD|PATH|PROCTITLE|EOE|EXECVE)\s|AVC\s.*\stcontext=system_u:object_r:unlabeled_t:s0\s)
           - name: grep
             match: talos
             logical_op: and
