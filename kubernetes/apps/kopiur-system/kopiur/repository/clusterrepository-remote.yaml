@@ -24,6 +24,9 @@ spec:
       bucket: kopiur
       endpoint: "${SECRET_KOPIUR_R2_ENDPOINT}"
       region: auto
+  # Connect only: a rebuild must never initialise an empty repository.
+  create:
+    enabled: false
   encryption:
     passwordSecretRef:
       name: kopiur-remote-secret

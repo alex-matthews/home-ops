@@ -10,6 +10,10 @@ spec:
       name: "${APP}"
   target:
     populator: {}
+  # A protected app never starts empty on its own: the off-site copy may still
+  # hold its data. A new app opts in once with the first-deploy component.
+  policy:
+    onMissingSnapshot: Fail
   failurePolicy:
     podStartupDeadlineSeconds: 900
   mover:

@@ -25,6 +25,9 @@ spec:
       region: garage
       tls:
         disableTls: true
+  # Connect only: a rebuild must never initialise an empty repository.
+  create:
+    enabled: false
   encryption:
     passwordSecretRef:
       name: kopiur-local-secret
