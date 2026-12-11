@@ -2,7 +2,7 @@
 version: v1alpha1
 machine:
   ca:
-    crt: op://kubernetes/talos/MACHINE_CA_CRT
+    crt: {{ certs.os.crt }}
   features:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
@@ -24,15 +24,15 @@ machine:
           - rshared
           - rw
     image: ghcr.io/siderolabs/kubelet:v1.37.4
-  token: op://kubernetes/talos/MACHINE_TOKEN
+  token: {{ trustdinfo.token }}
 cluster:
   ca:
-    crt: op://kubernetes/talos/CLUSTER_CA_CRT
+    crt: {{ certs.k8s.crt }}
   clusterName: main
   controlPlane:
     # k8s.internal is manually maintained on the router.
     endpoint: https://k8s.internal:6443
-  token: op://kubernetes/talos/CLUSTER_TOKEN
+  token: {{ secrets.bootstraptoken }}
 ---
 apiVersion: v1alpha1
 kind: KubeNetworkConfig
@@ -75,8 +75,8 @@ endpoint: https://discovery.talos.dev/
 ---
 apiVersion: v1alpha1
 kind: DiscoveryIdentityConfig
-clusterID: op://kubernetes/talos/CLUSTER_ID
-clusterSecret: op://kubernetes/talos/CLUSTER_SECRET
+clusterID: {{ cluster.id }}
+clusterSecret: {{ cluster.secret }}
 ---
 apiVersion: v1alpha1
 kind: ResolverConfig
