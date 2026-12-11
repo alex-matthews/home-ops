@@ -20,6 +20,24 @@ spec:
   values:
     monitoring:
       podMonitorEnabled: true
+    podDisruptionBudget:
+      enabled: true
+    replicaCount: 2
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/instance: cloudnative-pg
+                app.kubernetes.io/name: cloudnative-pg
+            topologyKey: kubernetes.io/hostname
+    # Replace a pod before starting its successor: with the anti-affinity,
+    # a surge pod has no node while one of the three is down.
+    updateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
     resources:
       requests:
         cpu: 10m

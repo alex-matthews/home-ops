@@ -9,6 +9,10 @@ spec:
     name: kritika-postgres
   name: kritika
   owner: kritika
+  permissions:
+    connect:
+      - name: kritika_app
+        type: grant
   extensions:
     # Renovate moves the vchord pin with its image; move vector's when
     # PostgresExtensionBehindImage fires (the operand image bundles pgvector).
