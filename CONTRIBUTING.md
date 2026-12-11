@@ -57,17 +57,16 @@ warning level, and call tools through their `tool` wrapper so the fixtures can
 substitute stand-ins. After labelling a pull request `verify/declared`, push a
 fresh commit: a rerun of an old job keeps its original labels.
 
-Operator workflows are mise tasks, shaped like onedr0p's: a `mise.toml` in
-`talos/`, `bootstrap/` and `kubernetes/`, with shared helpers and the
-environment in `.mise/config.toml`. A task that disrupts a node, bootstraps
-the cluster or renews the talosconfig asks first, defaulting to no, and takes
-one shared lock, so a second fails while the first runs. Neither is a
-guarantee: `--yes` and `MISE_YES` skip the prompt, the hidden bootstrap stages
-and the enter hook's token refresh never ask, and the lock gates no health.
-Lint's ShellCheck does not read task scripts: after changing one, run
-`mise tasks validate` in that project's directory (`talos/`, `bootstrap/` or
-`kubernetes/`). Keep tool pins and the lock file coherent, and keep credentials
-and workstation preferences out of mise configuration.
+Operator workflows are mise tasks: a `mise.toml` in `talos/`, `bootstrap/` and
+`kubernetes/`, with shared helpers and the environment in `.mise/config.toml`. A
+task that disrupts a node, bootstraps the cluster or renews the talosconfig asks
+first, defaulting to no, and takes one shared lock, so a second fails while the
+first runs. Neither is a guarantee: `--yes` and `MISE_YES` skip the prompt, the
+hidden bootstrap stages and the enter hook's token refresh never ask, and the
+lock gates no health. Lint's ShellCheck does not read task scripts: after
+changing one, run `mise tasks validate` in that project's directory (`talos/`,
+`bootstrap/` or `kubernetes/`). Keep tool pins and the lock file coherent, and
+keep credentials and workstation preferences out of mise configuration.
 
 ## Write for the record
 

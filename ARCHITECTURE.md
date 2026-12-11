@@ -118,11 +118,10 @@ CI is evidence for review, not proof that a change works in the cluster. The
 `main` ruleset requires Build Success and Konflate; everything else advises
 or alarms.
 
-- **Build Success** closes [one workflow](.github/workflows/ci.yaml), shaped
-  like onedr0p's. It fails unless Lint, Flate, Talos and Chart Verify's
-  Coverage and Fixtures jobs passed; Coverage runs on pull requests only, so
-  a push to `main` may skip it. A job joins or leaves the required set
-  without a ruleset change.
+- **Build Success** closes [one workflow](.github/workflows/ci.yaml). It
+  fails unless Lint, Flate, Talos and Chart Verify's Coverage and Fixtures
+  jobs passed; Coverage runs on pull requests only, so a push to `main` may
+  skip it. A job joins or leaves the required set without a ruleset change.
 - **Lint** runs on every pull request: actionlint and zizmor on workflows,
   ShellCheck at warning level on shell scripts, and oxfmt on JSON, TOML,
   YAML and Markdown. It checks no links or prose.
