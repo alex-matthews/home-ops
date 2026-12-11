@@ -131,12 +131,18 @@ node.
 A person can rebuild the bundle from a control-plane node's running
 configuration, for example after `talosctl rotate-ca`; reading it needs the
 administrative identities. Hold the bundle in memory and save it only once it
-is complete, so that a failed read cannot replace the stored document:
+has every key the templates read, so that a failed or partial read cannot
+replace the stored document:
 
 ```bash
+required='[.cluster.id, .cluster.secret, .secrets.bootstraptoken,
+    .secrets.secretboxencryptionsecret, .trustdinfo.token, .certs.os.crt,
+    .certs.os.key, .certs.etcd.crt, .certs.etcd.key, .certs.k8s.crt,
+    .certs.k8s.key, .certs.k8saggregator.crt, .certs.k8saggregator.key,
+    .certs.k8sserviceaccount.key] | all'
 bundle="$(talosctl -n <node> get machineconfig v1alpha1 -o jsonpath='{.spec}' |
     talosctl gen secrets --from-controlplane-config /dev/stdin -o -)" &&
-    yq -e '.certs.os.key and .certs.k8s.key and .secrets.bootstraptoken' >/dev/null <<<"$bundle" &&
+    yq -e "$required" >/dev/null <<<"$bundle" &&
     op document edit "$TALOS_SECRETS" - --file-name secrets.yaml <<<"$bundle"
-unset bundle
+unset bundle required
 ```
