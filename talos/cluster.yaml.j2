@@ -140,14 +140,26 @@ params:
 ---
 apiVersion: v1alpha1
 kind: EtcFileConfig
+name: nfs.conf
+mode: 0o644
+contents: |
+  [nfsrahead]
+  nfs4=16384
+  default=128
+---
+apiVersion: v1alpha1
+kind: EtcFileConfig
 name: nfsmount.conf
 mode: 0o644
+# 4.1 is the NAS's maximum: a mount asking for 4.2 fails rather than falling back.
 contents: |
   [ NFSMount_Global_Options ]
   nfsvers=4.1
   hard=True
   nconnect=16
   noatime=True
+  rsize=1048576
+  wsize=1048576
 ---
 apiVersion: v1alpha1
 kind: CRICustomizationConfig
