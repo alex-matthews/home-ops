@@ -159,12 +159,22 @@ image="$(mise run //talos:render-config "$usage_node" | yq -r -e 'select(.kind =
 talosctl -n "$usage_node" upgrade -i "$image" --timeout=10m ${args[@]+"${args[@]}"}
 '''
 
-# Renders as apply-node does, so a human runs it; it contacts no node.
+# A bundle generated in memory, which nothing trusts or keeps, stands in for
+# the real one: no 1Password, no node and no factory call, so CI runs it too.
 [tasks.validate]
-description = "Validate every node's rendered config with talosctl validate --strict"
+description = "Validate every node's config with a generated secrets bundle"
 run = '''
+secrets="$(talosctl gen secrets -o -)"
 for node in nodes/*/*.yaml.j2; do
-    mise run //talos:render-config "$(basename "$node" .yaml.j2)" | talosctl validate --strict --mode metal --config /dev/stdin
+    name="$(basename "$node" .yaml.j2)"
+    role="$(basename "$(dirname "$node")")"
+    cluster="$(minijinja-cli cluster.yaml.j2 - -D schematic=validate -D "node=${name}" <<<"$secrets")"
+    role_patch="$(minijinja-cli "${role}.yaml.j2" - <<<"$secrets")"
+    node_patch="$(minijinja-cli "$node")"
+    talosctl machineconfig patch <(printf '%s\n' "$cluster") \
+        -p @<(printf '%s\n' "$role_patch") \
+        -p @<(printf '%s\n' "$node_patch") |
+        talosctl validate --strict --mode metal --config /dev/stdin
 done
 '''
 
