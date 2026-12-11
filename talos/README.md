@@ -126,12 +126,14 @@ Then check that `apply-node <node> --dry-run` reports "No changes." on every
 node.
 
 A person can rebuild the bundle from a control-plane node's running
-configuration, for example after `talosctl rotate-ca`. Pipe the result
-straight into the 1Password document, so that it never reaches a file or the
-terminal:
+configuration, for example after `talosctl rotate-ca`; reading it needs the
+administrative identities. Hold the bundle in memory and save it only once it
+is complete, so that a failed read cannot replace the stored document:
 
-```sh
-talosctl -n <node> get machineconfig v1alpha1 -o jsonpath='{.spec}' |
-    talosctl gen secrets --from-controlplane-config /dev/stdin -o - |
-    op document edit "$TALOS_SECRETS" - --file-name secrets.yaml
+```bash
+bundle="$(talosctl -n <node> get machineconfig v1alpha1 -o jsonpath='{.spec}' |
+    talosctl gen secrets --from-controlplane-config /dev/stdin -o -)" &&
+    yq -e '.certs.os.key and .certs.k8s.key and .secrets.bootstraptoken' >/dev/null <<<"$bundle" &&
+    op document edit "$TALOS_SECRETS" - --file-name secrets.yaml <<<"$bundle"
+unset bundle
 ```
