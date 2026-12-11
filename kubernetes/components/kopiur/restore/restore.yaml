@@ -8,11 +8,8 @@ spec:
   source:
     fromPolicy:
       name: "${APP}"
-      offset: 0
   target:
     populator: {}
-  policy:
-    onMissingSnapshot: Fail
   failurePolicy:
     podStartupDeadlineSeconds: 900
   mover:

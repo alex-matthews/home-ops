@@ -5,3 +5,18 @@ kind: Component
 resources:
   - ./restore.yaml
   - ./pvc.yaml
+patches:
+  # A first install must not wait for a pod that waits for its restore: on a
+  # cold start the wait fails before the volume is back and the release
+  # stalls with no rollback target (2026-09-03). Upgrades still wait.
+  - patch: |-
+      apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: _
+      spec:
+        install:
+          disableWait: true
+    target:
+      group: helm.toolkit.fluxcd.io
+      kind: HelmRelease
