@@ -304,6 +304,10 @@ spec:
             - kubernetes.pod_labels.app.kubernetes.io/name
         remoteWriteSettings:
           maxDiskUsagePerURL: 10GB
+    prometheus-node-exporter:
+      image:
+        # The same binary without busybox's shell, as kube-prometheus-stack ran it
+        distroless: true
     kubelet:
       vmScrape:
         spec:
