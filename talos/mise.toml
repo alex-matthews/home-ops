@@ -46,8 +46,13 @@ schematic="$(mise run //talos:schematic-id "$usage_node")"
 secrets="$(mise run //talos:secrets)"
 role="controlplane"
 [[ ! -f "nodes/workers/${usage_node}.yaml.j2" ]] || role="workers"
-cluster="$(mise run //:template cluster.yaml.j2 - -D "schematic=${schematic}" -D "node=${usage_node}" <<<"$secrets")"
-role_patch="$(mise run //:template "${role}.yaml.j2" - <<<"$secrets")"
+# A minijinja-cli error prints the values near the failing line, so the two
+# layers that read the bundle hide it; validate shows it with a throwaway one.
+hint="Its error would print secrets; run //talos:validate, and if that passes, the bundle lacks a key"
+cluster="$(mise run //:template cluster.yaml.j2 - -D "schematic=${schematic}" -D "node=${usage_node}" <<<"$secrets" 2>/dev/null)" ||
+    mise run //:log fatal "Rendering the cluster layer failed" hint "$hint"
+role_patch="$(mise run //:template "${role}.yaml.j2" - <<<"$secrets" 2>/dev/null)" ||
+    mise run //:log fatal "Rendering the ${role} layer failed" hint "$hint"
 node_patch="$(mise run //:template "nodes/${role}/${usage_node}.yaml.j2")"
 talosctl machineconfig patch <(printf '%s\n' "$cluster") \
     -p @<(printf '%s\n' "$role_patch") \

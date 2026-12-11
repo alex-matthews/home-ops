@@ -75,9 +75,12 @@ reaches a node at its next upgrade, by tuppr or by `upgrade-node`.
 - The bundle stores certificates and keys as base64, the `v1alpha1` encoding,
   but the CA and service-account documents take PEM. The YAML `!!binary` tag
   decodes the values when `talosctl` reads the layer.
-- The `apply-node --dry-run` diff is unredacted, keys included. The
-  `minijinja-cli` error for a key that the bundle lacks prints the secret
-  values near that line. Never paste either.
+- The `apply-node --dry-run` diff is unredacted, keys included. Never paste
+  it.
+- A `minijinja-cli` error prints the values near the failing line, so
+  `render-config` hides the error when the bundle is involved. `validate`
+  shows it with a throwaway bundle; if `validate` passes, the real bundle
+  lacks a key.
 - Applying a configuration to a running node never reboots it: Talos 1.15
   removed `--mode=reboot`. A setting that Talos reads only at boot, such as a
   kernel module's parameters, takes effect at the next reboot, so follow the
