@@ -87,11 +87,11 @@ spec:
             storage.type: filesystem
         # The "kernel" service duplicates the lines that KmsgLogConfig sends.
         # Most auditd records are SELinux denials of writes to unlabelled pod
-        # volumes, VictoriaLogs' own included, so shipping them loops. The
-        # second filter drops those denials and the lines that accompany every
-        # audit event (exec arguments can carry secrets). Other denials, other
-        # event types and auditd's own warnings still ship. The console
-        # dashboard polls machined every second.
+        # volumes, mostly VictoriaLogs' own; shipped, they were most of its
+        # ingest. The second filter drops those denials and the lines that
+        # accompany every audit event (exec arguments can carry secrets).
+        # Other denials, other event types and auditd's own warnings still
+        # ship. The console dashboard polls machined every second.
         filters:
           - name: grep
             match: talos
