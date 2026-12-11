@@ -86,11 +86,22 @@ spec:
             chunk_size: 64
             storage.type: filesystem
         # The "kernel" service duplicates the lines that KmsgLogConfig sends.
-        # The console dashboard polls machined every second.
+        # Most auditd records are SELinux denials of writes to unlabelled pod
+        # volumes, VictoriaLogs' own included, so shipping them loops. The
+        # second filter drops those denials and the lines that accompany every
+        # audit event (exec arguments can carry secrets). Other denials, other
+        # event types and auditd's own warnings still ship. The console
+        # dashboard polls machined every second.
         filters:
           - name: grep
             match: talos
             exclude: $talos-service ^kernel$
+          - name: grep
+            match: talos
+            logical_op: and
+            exclude:
+              - $talos-service ^auditd$
+              - $msg ^type=((SYSCALL|CWD|PATH|PROCTITLE|EOE|EXECVE)\s|AVC\s.*\stcontext=system_u:object_r:unlabeled_t:s0\s)
           - name: grep
             match: talos
             logical_op: and
