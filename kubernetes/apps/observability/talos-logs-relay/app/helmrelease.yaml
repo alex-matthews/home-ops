@@ -86,11 +86,14 @@ spec:
             chunk_size: 64
             storage.type: filesystem
         # The "kernel" service duplicates the lines that KmsgLogConfig sends.
-        # The console dashboard polls machined every second.
+        # auditd is mostly SELinux AVC records for unlabelled pod volumes,
+        # VictoriaLogs' own included, so shipping it loops; read it on the
+        # node with `talosctl logs auditd`. The console dashboard polls
+        # machined every second.
         filters:
           - name: grep
             match: talos
-            exclude: $talos-service ^kernel$
+            exclude: $talos-service ^(kernel|auditd)$
           - name: grep
             match: talos
             logical_op: and
