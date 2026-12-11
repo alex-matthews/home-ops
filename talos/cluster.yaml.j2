@@ -7,9 +7,7 @@ machine:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
     rbac: true
-  # Kept in v1alpha1: a KubeletConfig document replaces this whole block and
-  # has no extraMounts. OpenEBS needs the bind mount until its volumes move
-  # under a user volume (#2057).
+  # See #2057.
   kubelet:
     defaultRuntimeSeccompProfileEnabled: true
     disableManifestsDirectory: true
