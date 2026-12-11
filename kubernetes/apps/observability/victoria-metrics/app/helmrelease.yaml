@@ -202,13 +202,6 @@ spec:
                 requests:
                   storage: 1Gi
     vmagent:
-      route:
-        enabled: true
-        hostnames:
-          - vmagent.${SECRET_DOMAIN}
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
       spec:
         # On another node, vmagent keeps scraping into its queue while the
         # vmsingle node restarts

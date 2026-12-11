@@ -1062,10 +1062,6 @@ spec:
             description: >-
               Scrape targets that are currently down. Shows OK when all
               targets are up.
-            links:
-              - title: vmagent targets
-                url: https://vmagent.${SECRET_DOMAIN}/targets
-                targetBlank: true
             data:
               kind: QueryGroup
               spec:
