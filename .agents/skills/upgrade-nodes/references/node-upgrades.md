@@ -10,7 +10,7 @@ to [node boot](../../../../docs/recovery/node-boot.md).
 
 ## How a rollout runs
 
-Merging a bump under [tuppr/upgrades](../../../../kubernetes/apps/system-upgrade/tuppr/upgrades)
+Merging a bump under [tuppr/upgrades](../../../../kubernetes/apps/tuppr-system/tuppr/upgrades)
 requests the rollout. The current policy pre-pulls installers and upgrades
 one node at a time. Its health checks require no Running Kopiur Snapshot, no
 Resolving or Restoring Restore, Ceph `HEALTH_OK`, every CNPG cluster in its
