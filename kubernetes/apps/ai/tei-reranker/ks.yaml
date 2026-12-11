@@ -9,7 +9,6 @@ spec:
   path: ./kubernetes/apps/ai/tei-reranker/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: tei-reranker
   targetNamespace: ai

@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/ai/toolhive/crds
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
   targetNamespace: ai
   wait: true
 ---
@@ -27,9 +26,8 @@ spec:
   path: ./kubernetes/apps/ai/toolhive/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
   targetNamespace: ai
   wait: true
 ---
@@ -49,7 +47,6 @@ spec:
         name: cluster-secrets
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
   targetNamespace: ai

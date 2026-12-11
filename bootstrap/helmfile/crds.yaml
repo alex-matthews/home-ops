@@ -30,7 +30,7 @@ releases:
   - name: grafana-operator
     namespace: observability
     labels:
-      app: grafana
+      path: grafana/app
 
   - name: kopiur
     namespace: kopiur-system

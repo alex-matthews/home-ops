@@ -83,6 +83,8 @@ An app's `ks.yaml` keeps atuin's key order; drop what does not apply:
   check before copying, because without the component the referenced Secret
   does not exist there and reconciliation fails. Drop the block if the app
   substitutes nothing.
+- `sourceRef` is the `ExternalArtifact` of the directory below the namespace
+  (`mcp` for every app under `ai/mcp`); a duplicate name stops every app.
 - `targetNamespace` matches the namespace directory.
 
 ## app-template HelmRelease

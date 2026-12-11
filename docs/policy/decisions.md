@@ -102,7 +102,7 @@ the restored generation.
 
 ## Reconciliation ordering
 
-Decided 2026-09-04, amended 2026-12-06.
+Decided 2026-09-04, amended 2026-12-06 and 2026-12-11.
 
 The [ordering decision](https://github.com/alex-matthews/home-ops/issues/1872)
 sets the rule: a Kustomization whose product is instances of an operator's
@@ -119,16 +119,18 @@ An app also depends on its own `<app>-database` Kustomization from the [cnpg
 component](../../kubernetes/components/cnpg/kustomization.yaml), as onedr0p's
 apps do: that Kustomization creates the connection Secrets its pods need at
 startup. This is an ordering prerequisite, not a Helm remediation exception.
-While the database Kustomization is not Ready, the app's own changes wait
-too.
+While the database Kustomization is not Ready, the app's own changes wait too.
+An edge waits for the dependency's new revision only when both read one
+artifact, otherwise for Ready alone. Where order matters, stage the
+prerequisite first; never move a Kustomization across namespaces to fix it.
 
 Direct custom resources can retry until the API appears. A Helm exception must
 show failure after release history is recorded, exhausting the [parent
-remediation budget](../../kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml). Check effective
-controller images and failure paths before changing an exception; chart pins
-alone do not establish controller versions. A manual retry/reset remains a
-live mutation requiring approval. [Dependency edges](#dependency-edges) lists
-the resulting graph.
+remediation budget](../../kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml).
+Check effective controller images and failure paths before changing an
+exception; chart pins alone do not establish controller versions. A manual
+retry/reset remains a live mutation requiring approval.
+[Dependency edges](#dependency-edges) lists the resulting graph.
 
 ## Dependency edges
 
@@ -159,7 +161,7 @@ upstream charts, and the [core charts](../../bootstrap/helmfile/apps.yaml) are
 installed by Helmfile. That coverage is maintained by hand, so for a chart
 upgrade that touches those APIs, inspect its templates, hooks and rendered
 changes; release notes alone are insufficient. The
-[parent patch](../../kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml) sets
+[parent patch](../../kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml) sets
 `crds: CreateReplace` on install and upgrade for every nested HelmRelease;
 leaf files and Helm defaults do not establish the effective policy.
 

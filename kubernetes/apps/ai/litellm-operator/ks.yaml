@@ -9,8 +9,7 @@ spec:
   path: ./kubernetes/apps/ai/litellm-operator/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: litellm-operator
   targetNamespace: ai
   wait: true
