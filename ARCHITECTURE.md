@@ -66,11 +66,15 @@ kubernetes/
 ```
 
 Flux Operator generates the root Kustomization, `flux-system`, from the
-[FluxInstance](kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml);
+[FluxInstance](kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml);
 no file declares it. It selects `kubernetes/apps`; moving that path or
-changing its `prune` can prune every child Kustomization.
-Each namespace directory's `kustomization.yaml` gathers its apps' Flux
-Kustomizations and may include shared components.
+changing its `prune` can prune every child Kustomization. Each namespace
+directory's `kustomization.yaml` gathers its apps' Flux Kustomizations and
+may include shared components. Only the root reads Git: source-watcher
+builds an [artifact](kubernetes/apps/flux-system/artifactgenerator.yaml) per
+app directory, `kubernetes/components` included, and each app Kustomization
+reads its own, so a commit reconciles only the apps it changes. While
+source-watcher is down, no app change applies and nothing is removed.
 
 An app's effective configuration is assembled from four inputs, and only the
 first lives in its own directory:
@@ -96,19 +100,17 @@ first lives in its own directory:
   retry settings and set install and upgrade policies on nested
   HelmReleases.
 
-For anyone editing or reviewing, the consequence is that a HelmRelease
-cannot be read in isolation, and a change to a shared component or parent
-patch alters many consumers without touching their directories. The
-[app guide](.agents/skills/add-app/references/app-pattern.md) owns how to include components and
-how to wire a new app.
+So a HelmRelease cannot be read in isolation, and a change to a shared
+component or parent patch alters many consumers without touching their
+directories. The [app guide](.agents/skills/add-app/references/app-pattern.md)
+owns how to include components and how to wire a new app.
 
 A runtime dependency between two services does not by itself make their
 Flux Kustomizations depend on one another. The
 [ordering rules](docs/policy/decisions.md#reconciliation-ordering) define
 required operator dependencies and the exceptions where retries alone are
-insufficient. Keeping the two
-separate stops an outage in one service from blocking configuration changes
-to the services that merely call it.
+insufficient. Keeping the two separate stops an outage in one service from
+blocking configuration changes to the services that merely call it.
 
 ## What CI proves
 
