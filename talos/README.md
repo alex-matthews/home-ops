@@ -1,13 +1,9 @@
 # Talos
 
 This directory holds the [Talos Linux](https://www.talos.dev) machine
-configuration for the cluster, built in layers from YAML templates. An operator
-renders a node's configuration with a task and applies it with `talosctl`;
-nothing applies it automatically. [tuppr](../kubernetes/apps/tuppr-system/tuppr)
-upgrades Talos and Kubernetes versions but never applies these templates.
-[Node upgrades](../.agents/skills/upgrade-nodes/references/node-upgrades.md)
-cover version rollouts, and [bootstrap](../bootstrap/README.md) covers a
-rebuild.
+configuration for the cluster, written as YAML templates that merge in layers.
+Nothing applies it automatically: a person runs a task to render one node's
+configuration, and `talosctl` applies it to that node.
 
 ## Layout
 
@@ -15,15 +11,16 @@ rebuild.
 | ----------------------------- | --------------------------------------------------------------- |
 | `cluster.yaml.j2`             | Documents for every node                                        |
 | `controlplane.yaml.j2`        | Documents for control-plane nodes, including `machine.type`     |
-| `workers.yaml.j2`             | Documents for workers; add it with the first worker             |
-| `nodes/<role>/<node>.yaml.j2` | Documents for one node (its zone)                               |
+| `workers.yaml.j2`             | Documents for workers; not written yet                          |
+| `nodes/<role>/<node>.yaml.j2` | Documents for one node; today, only its zone label              |
 | `schematic.yaml.j2`           | The shared [Image Factory](https://factory.talos.dev) schematic |
-| `schematics/<node>.yaml.j2`   | A node's own schematic, where its hardware differs              |
+| `schematics/<node>.yaml.j2`   | One node's own schematic; none exists yet                       |
 | `mise.toml`                   | Tasks (`mise run //talos:...`)                                  |
 
 ## Rendering
 
-`mise run //talos:render-config <node>` merges three layers:
+`mise run //talos:render-config <node>` builds a node's configuration from
+three layers: cluster, role and node.
 
 ```
 talosctl machineconfig patch <(cluster.yaml.j2) \
@@ -31,80 +28,110 @@ talosctl machineconfig patch <(cluster.yaml.j2) \
     -p @<(nodes/<role>/<node>.yaml.j2)
 ```
 
-`minijinja-cli` renders each layer strictly, so an undefined value fails the
-render. The cluster layer also receives the schematic ID and the node name as
-`-D` defines. `talosctl` then merges each layer into those before it,
-deep-merging documents of the same kind and name and appending the rest.
+`minijinja-cli` renders each layer in strict mode, so an undefined value fails
+the render. The task passes the schematic ID and the node name as `-D`
+defines, to the cluster layer only. `talosctl` then merges each layer into the
+ones before it: it deep-merges documents of the same kind and name, and
+appends new documents.
 
-The task picks the role layer from the directory that holds the node's file.
-Only the role layer sets `machine.type`; a node file must not, or the node
-would claim one role by its path and another by its contents.
+The node file's directory sets the role. The task uses the worker layer if
+`nodes/workers/<node>.yaml.j2` exists, and the control-plane layer otherwise.
+Set `machine.type` only in the role layer: the node layer merges last, so a
+node file that set it would override the role, and nothing checks for that.
 
-The repository holds no secrets. The bundle that `talosctl gen secrets`
-writes is kept as one 1Password document, which `TALOS_SECRETS` in the
-untracked `.secrets.env` identifies. The templates read it by key path, such as
-`{{ certs.os.crt }}`, and a control-plane render uses every key in it. Only a
-person runs `render-config`, `apply-node` or `upgrade-node`; `validate` uses a
-throwaway bundle and is safe anywhere.
+The templates hold no secrets. The bundle that `talosctl gen secrets` writes
+is one 1Password document, and the hidden `secrets` task fetches it by the
+item ID that the untracked `.secrets.env` sets in `TALOS_SECRETS`. The cluster
+and role layers read the bundle by key path, for example `{{ certs.os.crt }}`;
+a node file receives no values at all.
+
+A control-plane render contains the cluster's root keys and tokens. So only a
+person runs `render-config`, `apply-node` (even with `--dry-run`) or
+`upgrade-node`, each of which renders. Anyone, agents and CI included, can run
+`validate`: it renders every node with a throwaway bundle generated in memory,
+and it contacts no node and no factory.
 
 ## Schematics
 
 A schematic lists the system extensions and kernel arguments that the Image
-Factory builds into the installer. The hidden `//talos:schematic-id` task
-posts it to the factory, which returns an ID derived from its content. The
-templates put that ID in the installer image, and `download-image` and
-`upgrade-node` use the same one. A node whose hardware differs can have a
-complete schematic of its own in `schematics/<node>.yaml.j2`. None does yet.
+Factory builds into the installer. The hidden `schematic-id` task posts the
+schematic to the factory, which returns an ID derived from the content. The
+templates put that ID in the installer image of the `UnattendedInstallConfig`
+document, and `download-image` and `upgrade-node` use the same ID.
+
+Every node uses the shared `schematic.yaml.j2` unless
+`schematics/<node>.yaml.j2` exists. That file replaces the shared schematic
+whole, so write a complete schematic in it, not a list of differences.
+
+Applying a configuration never reinstalls a node: Talos uses the install
+configuration only at an install or an upgrade. A changed schematic therefore
+reaches a node at its next upgrade, by tuppr or by `upgrade-node`.
 
 ## Gotchas
 
-- `machine.ca` merges as a whole: a patch that sets only `key` blanks `crt`,
-  which is why `controlplane.yaml.j2` repeats the certificate beside the key.
-- The bundle stores certificates and keys as base64, the v1alpha1 encoding,
-  but the CA and service-account documents take PEM. The `!!binary` tag
-  decodes the values as `talosctl` reads the patch.
-- `apply-node --dry-run` prints its diff unredacted, keys included, and if a
-  template names a key the bundle lacks, the `minijinja-cli` error prints the
-  secret values around that line. Never paste either anywhere.
-- Since Talos 1.15 an apply never reboots a node. A setting read only at boot,
-  such as a loaded kernel module's parameters, waits for `reboot-node`, which
-  drains first. Plan CRI customisation changes as drain windows.
-- `machine.kubelet` stays in v1alpha1 until
-  [#2057](https://github.com/alex-matthews/home-ops/issues/2057).
-- A worker cannot be rendered until `workers.yaml.j2` and
+- `machine.ca` merges as one unit of certificate and key, so a layer that
+  sets only `key` blanks `crt`. That is why `controlplane.yaml.j2` repeats
+  `crt` beside `key`.
+- The bundle stores certificates and keys as base64, the `v1alpha1` encoding,
+  but the CA and service-account documents take PEM. The YAML `!!binary` tag
+  decodes the values when `talosctl` reads the layer.
+- The `apply-node --dry-run` diff is unredacted, keys included. The
+  `minijinja-cli` error for a key that the bundle lacks prints the secret
+  values near that line. Never paste either.
+- Applying a configuration to a running node never reboots it: Talos 1.15
+  removed `--mode=reboot`. A setting that Talos reads only at boot, such as a
+  kernel module's parameters, takes effect at the next reboot, so follow the
+  apply with `reboot-node`.
+- Adding, changing or removing a CRI customisation restarts containerd. Drain
+  the node before you apply one.
+- No worker can be rendered until `workers.yaml.j2` and
   `nodes/workers/<node>.yaml.j2` exist. `workers.yaml.j2` needs
-  `machine: { type: worker }` and a `KubeAPIServerCAConfig` listing the
+  `machine: { type: worker }` and a `KubeAPIServerCAConfig` that lists the
   cluster CA certificate under `acceptedCAs`.
 
 ## Common tasks
 
-Tasks that change a node need the administrative identities, which only a
-person selects, with `MISE_ENV=admin`; the defaults are read-only (see
-[access](../docs/operations/access.md)).
+The default identities are read-only. A task that changes a node needs the
+administrative ones, which only a person selects, with `MISE_ENV=admin`; see
+[access](../docs/operations/access.md).
 
 ```sh
-mise run //talos:render-config <node>             # render a node's configuration to stdout
-mise run //talos:apply-node <node>                # render and apply it
-mise run //talos:upgrade-node <node>              # upgrade Talos to the image the render names
-mise run //talos:upgrade-k8s <version>            # upgrade Kubernetes across the cluster
-mise run //talos:validate                         # validate every node offline with a throwaway bundle
-mise run //talos:download-image <version> [node]  # fetch a metal ISO from the Image Factory
-mise run //talos:reboot-node <node>               # cordon, drain, reboot and uncordon
-mise run //talos:talosconfig [admin|reader]       # renew a client certificate
+mise run //talos:render-config <node>             # print a node's configuration
+mise run //talos:apply-node <node>                # render it and apply it
+mise run //talos:upgrade-node <node>              # upgrade Talos to the installer image the render names
+mise run //talos:upgrade-k8s <version>            # upgrade Kubernetes on the whole cluster
+mise run //talos:validate                         # validate every node's render; needs no secrets
+mise run //talos:download-image <version> [node]  # download a metal ISO from the Image Factory
+mise run //talos:reboot-node <node>               # cordon, drain, reboot and uncordon a node
+mise run //talos:shutdown-node <node>             # shut a node down
+mise run //talos:talosconfig [admin|reader]       # renew a Talos client certificate
 ```
 
-Apply to one node at a time, from a network that reaches the nodes: dry-run,
-apply, then check etcd membership, KubePrism and whatever the change touched
-before the next node.
+[tuppr](../kubernetes/apps/tuppr-system/tuppr) makes the routine Talos and
+Kubernetes version upgrades, which
+[node upgrades](../.agents/skills/upgrade-nodes/references/node-upgrades.md)
+describes. `upgrade-node` and `upgrade-k8s` are for an upgrade that a person
+makes by hand.
 
-A control-plane node's running configuration can rebuild the bundle, for
-example after `talosctl rotate-ca`. The output is the whole bundle: store it
-as the 1Password document and nowhere else.
+`reset-node` and `reset-cluster` wipe nodes.
+[Bootstrap](../bootstrap/README.md) covers them, and a full rebuild.
+
+Apply a change to one node at a time. Run `apply-node <node> --dry-run`, then
+apply, then check etcd membership, KubePrism and whatever the change touched
+before you start the next node.
+
+After refactoring the templates, show that the renders did not change. Compare
+checksums of each render from before and after, without saving the renders.
+Then check that `apply-node <node> --dry-run` reports "No changes." on every
+node.
+
+A person can rebuild the bundle from a control-plane node's running
+configuration, for example after `talosctl rotate-ca`. Pipe the result
+straight into the 1Password document, so that it never reaches a file or the
+terminal:
 
 ```sh
 talosctl -n <node> get machineconfig v1alpha1 -o jsonpath='{.spec}' |
-    talosctl gen secrets --from-controlplane-config /dev/stdin -o -
+    talosctl gen secrets --from-controlplane-config /dev/stdin -o - |
+    op document edit "$TALOS_SECRETS" - --file-name secrets.yaml
 ```
-
-After refactoring the templates, compare renders from before and after, then
-check that `apply-node <node> --dry-run` reports "No changes." on every node.
