@@ -2,7 +2,7 @@
 name: upgrade-nodes
 description: >-
     Plan and verify Talos or Kubernetes node-version upgrades, including a
-    stopped Tuppr rollout. Use for node-version changes; machine-configuration
+    stopped tuppr rollout. Use for node-version changes; machine-configuration
     edits belong to talos/README.md and physical boot or firmware recovery to
     docs/recovery/node-boot.md.
 ---
