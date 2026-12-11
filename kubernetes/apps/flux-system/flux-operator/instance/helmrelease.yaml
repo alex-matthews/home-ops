@@ -4,6 +4,10 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: flux-instance
+  annotations:
+    # Never garbage-collected, even if its Kustomization is dropped or
+    # renamed: removing this release would uninstall Flux itself.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   chart:
     kind: OCIRepository
