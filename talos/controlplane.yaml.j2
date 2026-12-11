@@ -34,13 +34,10 @@ issuingCA:
 ---
 apiVersion: v1alpha1
 kind: KubeAPIServerConfig
-# Only the stable DNS identity is configured; Talos adds node/localhost
-# SANs by default. Direct VIP-by-IP TLS is intentionally unsupported.
 certExtraSANs:
   - k8s.internal
 extraArgs:
   enable-aggregator-routing: "true"
-  # Kopiur's movers in Central mode read volumes across namespaces (#2884).
   feature-gates: CrossNamespaceVolumeDataSource=true
 image: registry.k8s.io/kube-apiserver:v1.37.4
 ---
@@ -61,7 +58,6 @@ configuration:
 apiVersion: v1alpha1
 kind: KubeAuthenticationConfig
 configuration:
-  # Health paths only, for KubePrism's readiness check and the probes.
   anonymous:
     conditions:
       - path: /livez
