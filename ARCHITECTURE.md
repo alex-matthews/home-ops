@@ -72,9 +72,9 @@ changing its `prune` can prune every child Kustomization. Each namespace
 directory's `kustomization.yaml` gathers its apps' Flux Kustomizations and
 may include shared components. Only the root reads Git: source-watcher
 builds an [artifact](kubernetes/apps/flux-system/artifactgenerator.yaml) per
-app directory, `kubernetes/components` included, and each app Kustomization
-reads its own, so a commit reconciles only the apps it changes. While
-source-watcher is down, no app change applies and nothing is removed.
+top-level directory in each namespace, with `kubernetes/components` copied
+into each, so a component edit reconciles every app. While it is down, app
+changes stall, but the root still prunes an app removed from Git.
 
 An app's effective configuration is assembled from four inputs, and only the
 first lives in its own directory:

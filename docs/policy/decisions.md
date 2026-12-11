@@ -120,10 +120,9 @@ component](../../kubernetes/components/cnpg/kustomization.yaml), as onedr0p's
 apps do: that Kustomization creates the connection Secrets its pods need at
 startup. This is an ordering prerequisite, not a Helm remediation exception.
 While the database Kustomization is not Ready, the app's own changes wait too.
-An edge waits for the dependency's new revision only inside one app directory,
-whose Kustomizations share an artifact; across directories it waits for Ready
-alone, so a dependent can apply first and retry. If that misorders, move the
-dependent into its dependency's directory.
+An edge waits for the dependency's new revision only when both read one
+artifact, otherwise for Ready alone. Where order matters, stage the
+prerequisite first; never move a Kustomization across namespaces to fix it.
 
 Direct custom resources can retry until the API appears. A Helm exception must
 show failure after release history is recorded, exhausting the [parent

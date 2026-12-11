@@ -1,11 +1,9 @@
 # Rendering a HelmRelease with flate
 
 When a chart version or a HelmRelease's values change, render it with this
-repository's values, from the repository root and the entry point Flux
-reads. An app's Kustomization reads an ExternalArtifact that the
-ArtifactGenerator in `flux-system` publishes, so a namespace's directory
-does not render alone. `--disable-chart-digest-tracking` matches
-flux-instance, which runs Flux without chart digest tracking, so chart
+repository's values from the repository root: apps read ExternalArtifacts
+published in `flux-system`, so a namespace's directory does not render alone.
+`--disable-chart-digest-tracking` matches how Flux runs here, so chart
 versions render without a digest suffix.
 
 With git history, diff the tree against the base, which flate renders from
@@ -21,6 +19,9 @@ which takes several times the memory of one release:
 ```
 flate build all -n <namespace> --path kubernetes/apps --disable-chart-digest-tracking --no-progress
 ```
+
+If the checkout lacks Secret inputs, add `--allow-missing-kinds Secret`; the
+output is partial, and a failed root build leaves out its parent patches.
 
 Do not narrow either to `hr`, a release name or, for the diff, a namespace:
 as of flate 0.8.2 those selections miss every HelmRelease behind an
