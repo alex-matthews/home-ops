@@ -61,6 +61,17 @@
       automerge: false,
     },
     {
+      description: "Renovate releases several times a day: one manual engine PR a week",
+      matchManagers: ["github-actions"],
+      matchPackageNames: ["ghcr.io/renovatebot/renovate"],
+      separateMajorMinor: false,
+      schedule: ["before 6am on monday"],
+      updateNotScheduled: false,
+      automerge: false,
+      // GHCR gives no release timestamps, so an age gate would never clear
+      minimumReleaseAge: "0 days",
+    },
+    {
       description: "Auto-merge oxfmt: Lint checks the whole tree with the new version, so one that would reformat a file fails",
       matchManagers: ["mise"],
       matchDepNames: ["github:oxc-project/oxc"],
