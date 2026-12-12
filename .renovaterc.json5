@@ -55,9 +55,13 @@
       minimumReleaseAge: "3 days",
     },
     {
-      description: "Keep the two actions that handle the Renovate App's key manual",
+      description: "Keep the Renovate engine and the two actions that handle the Renovate App's key manual",
       matchManagers: ["github-actions"],
-      matchPackageNames: ["actions/create-github-app-token", "renovatebot/github-action"],
+      matchPackageNames: [
+        "actions/create-github-app-token",
+        "renovatebot/github-action",
+        "ghcr.io/renovatebot/renovate",
+      ],
       automerge: false,
     },
     {

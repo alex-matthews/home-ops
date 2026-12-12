@@ -25,10 +25,6 @@ on:
           - debug
           - info
         required: true
-      version:
-        description: Renovate version
-        default: latest
-        required: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -65,4 +61,5 @@ jobs:
           RENOVATE_REPOSITORIES: ${{ github.repository }}
         with:
           token: ${{ steps.app-token.outputs.token }}
-          renovate-version: ${{ inputs.version || 'latest' }}
+          # Pinned: Renovate proposes its own upgrades, merged by hand.
+          renovate-image: ghcr.io/renovatebot/renovate:45.30.2@sha256:7215aa08c5882b90594b9925917f2e602139596b09c519674b35b3fd7749a1e7
