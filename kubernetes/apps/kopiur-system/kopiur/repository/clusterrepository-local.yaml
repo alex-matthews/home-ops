@@ -26,10 +26,9 @@ spec:
       region: garage
       tls:
         disableTls: true
+  # Connect only: a rebuild must never initialise an empty repository.
   create:
-    enabled: true
-  deletionProtection:
-    threshold: 10
+    enabled: false
   encryption:
     passwordSecretRef:
       name: kopiur-local-secret
@@ -56,8 +55,6 @@ spec:
       # a maintenance run finds it older than this, so the epoch and the quick
       # schedule are sized together.
       minDuration: 1h
-  # Finished mover Jobs and their pods self-delete after 15 minutes instead
-  # of the one-hour default; VictoriaLogs keeps the mover logs.
   moverDefaults:
     cache:
       contentCacheSizeMb: 512
@@ -66,6 +63,5 @@ spec:
       requests:
         cpu: 50m
         memory: 256Mi
-    ttlSecondsAfterFinished: 900
   scheduleDefaults:
     timezone: Pacific/Auckland

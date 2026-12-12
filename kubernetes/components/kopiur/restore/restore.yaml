@@ -8,9 +8,10 @@ spec:
   source:
     fromPolicy:
       name: "${APP}"
-      offset: 0
   target:
     populator: {}
+  # A protected app never starts empty on its own: the off-site copy may still
+  # hold its data. A new app opts in once with the first-deploy component.
   policy:
     onMissingSnapshot: Fail
   failurePolicy:

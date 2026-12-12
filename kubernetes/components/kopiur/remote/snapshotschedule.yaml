@@ -11,4 +11,3 @@ spec:
     # Daily in the H 3 window, ahead of both repositories' full maintenance
     # (H 4 local, H 5 remote); timezone inherits from the repository.
     cron: "H 3 * * *"
-    runOnCreate: false
