@@ -23,10 +23,12 @@ spec:
     web:
       config:
         authentication:
+          # Read-only: anyone who reaches the UI gets these rights. Admin
+          # returns with single sign-on.
           type: Anonymous
           anonymous:
             username: flux
             groups:
-              - flux-admin
+              - flux-readonly
       networkPolicy:
         create: false
