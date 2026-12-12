@@ -12,4 +12,6 @@ spec:
   datasources:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
-  url: https://grafana.com/api/dashboards/25868/revisions/6/download
+  grafanaCom:
+    id: 25868
+    revision: 6
