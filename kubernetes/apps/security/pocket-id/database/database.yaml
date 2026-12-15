@@ -9,3 +9,5 @@ spec:
     name: pocket-id-postgres
   name: pocket-id
   owner: pocket-id
+  extensions:
+    - name: citext

@@ -23,8 +23,8 @@ spec:
     web:
       config:
         authentication:
-          # This group has no rights, so the UI shows nothing. Access
-          # returns with single sign-on.
+          # This group can read no resources; the cluster overview still
+          # shows. Access returns with single sign-on.
           type: Anonymous
           anonymous:
             username: flux

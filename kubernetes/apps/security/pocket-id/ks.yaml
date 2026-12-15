@@ -68,6 +68,15 @@ spec:
   dependsOn:
     - name: pocket-id
     - name: pocket-id-database
+  healthChecks:
+    - apiVersion: pocketid.internal/v1alpha1
+      kind: PocketIDInstance
+      name: pocket-id
+      namespace: security
+  healthCheckExprs:
+    - apiVersion: pocketid.internal/v1alpha1
+      kind: PocketIDInstance
+      current: has(status.conditions) && status.conditions.exists(e, e.type == 'Ready' && e.status == 'True' && e.observedGeneration == metadata.generation)
   interval: 1h
   path: ./kubernetes/apps/security/pocket-id/instance
   postBuild:
