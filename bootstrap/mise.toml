@@ -40,7 +40,7 @@ until op=$(talosctl -n "$controller" bootstrap 2>&1 || true) && [[ "$op" == *"Al
 done
 '''
 
-# Use --direct until the API address is reachable through Cilium.
+# Keep --direct until the stable API hostname passes the README's /readyz check.
 [tasks.kubeconfig]
 hide = true
 lock = "{{ vars.cluster_lock }}"

@@ -64,10 +64,10 @@ checkout, since the default read-only identities cannot bootstrap. It follows
    including Flux Operator and its instance. Cilium installs without Hubble's
    relay and UI, which Flux adds once it reconciles. Helmfile pulls these pins
    directly, outside Flux's [signature verification](../docs/policy/decisions.md#chart-trust).
-4. Write the final kubeconfig for the stable API endpoint. Helmfile applies
-   Cilium's networking before Flux starts. Until the route works, use a
-   node's direct address as in
-   [break-glass access](../docs/recovery/break-glass.md).
+4. Write the final kubeconfig. Helmfile applies Cilium networking before
+   Flux starts. The router's API DNS record is maintained separately. Keep
+   [direct access](../docs/recovery/break-glass.md) until the hostname check
+   `kubectl --kubeconfig ./kubeconfig get --raw=/readyz` returns `ok`.
 
 Flux then reconciles Kubernetes declarations; machine and external state keep
 their own owners. Verify machine changes through [affected-resource readback](../talos/README.md),
