@@ -75,3 +75,15 @@ spec:
 kubernetes/apps/demo/mirrored/app/helmrelease.yaml	oci://ghcr.io/home-operations/charts-mirror/demo	1.2.3	verified	^https://github\.com/home-operations/charts-mirror/\.github/workflows/app-builder\.yaml@refs/heads/main$	mirror custody
 kubernetes/apps/demo/promoted/app/helmrelease.yaml	oci://registry.k8s.io/demo/charts/demo	1.2.3	verified	^krel-trust@k8s-releng-prod\.iam\.gserviceaccount\.com$	mirror custody
 kubernetes/apps/demo/samehost/app/helmrelease.yaml	oci://registry.k8s.io/demo/charts/other	1.2.3	verified	^someone@example\.test$	
+=== i03-malformed-inventory
+--- tree kubernetes/apps/demo/a-valid/app/helmrelease.yaml
+@fixtures/verified.yaml
+--- tree kubernetes/apps/demo/b-malformed/app/helmrelease.yaml
+kind: [
+--- tree kubernetes/apps/demo/c-valid/app/helmrelease.yaml
+@fixtures/unsigned.yaml
+--- exit
+nonzero
+--- expected
+kubernetes/apps/demo/b-malformed/app/helmrelease.yaml
+--- inventory

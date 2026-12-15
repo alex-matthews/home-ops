@@ -19,6 +19,13 @@ yq="$(mise -C "$(dirname "$0")/../.." which yq)"
 
 # A source is the inline OCIRepository chart template of a helmrelease.yaml.
 rows="$(find kubernetes -name helmrelease.yaml -print0 | sort -z |
+  while IFS= read -r -d '' path; do
+    if [[ "$path" == *[[:cntrl:]]* ]]; then
+      printf 'Control character in chart path %q\n' "$path" >&2
+      exit 1
+    fi
+    printf '%s\0' "$path"
+  done |
   xargs -0 -r "$yq" -Nr "select(.spec.chart.kind == \"OCIRepository\") | .spec.chart | [filename, .spec.url, (.spec.ref.tag // .spec.ref.digest // \"\"), (.spec.verify != null), (.metadata.annotations[\"$ANNOTATION_REASON\"] // \"undeclared\"), ([.spec.verify.matchOIDCIdentity[]?.subject] | join(\" \")), (.spec.verify.provider == \"cosign\" and ([.spec.verify.matchOIDCIdentity[]? | select((.issuer == strenv(MIRROR_ISSUER) and .subject == strenv(MIRROR_SUBJECT)) or (.issuer == strenv(PROMOTER_ISSUER) and .subject == strenv(PROMOTER_SUBJECT)))] | length > 0))] | @tsv" |
   awk -F'\t' 'BEGIN { OFS = "\t" } $1 == "" { next } { if ($4 == "true") print $1, $2, $3, "verified", $6, ($7 == "true" ? "mirror custody" : ""); else print $1, $2, $3, $5, "", "" }')"
 

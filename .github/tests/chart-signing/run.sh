@@ -4,7 +4,8 @@
 # Each case starts with "=== NAME"; each section starts with "--- SECTION".
 # Coverage sections: base PATH, head PATH, expected, exit, declared (defaults
 # to false), head-ref (optional override).
-# Inventory sections: tree PATH, inventory (the expected --tsv rows).
+# Inventory sections: tree PATH and inventory (the expected --tsv rows).
+# For failures add exit (nonzero) and expected (a path required in stderr).
 # Section bodies are literal, including blank lines; an empty body is an
 # empty file. A body containing only @fixtures/NAME.yaml copies that literal
 # manifest unchanged. Expected outputs stay inline in each case.
@@ -111,7 +112,15 @@ for name in "${cases[@]}"; do
     set +e
     (cd "$case/tree" && "$inventory" --tsv > "$work/inventory.tsv" 2> "$work/stderr"); code=$?
     set -e
-    [ "$code" = 0 ] || { echo "  script exited $code:"; sed 's/^/    /' "$work/stderr"; ok=0; }
+    if [ -f "$case/expected.exit" ]; then
+      if [ "$(cat "$case/expected.exit")" != nonzero ] || [ "$code" = 0 ] ||
+        [ ! -s "$case/expected.txt" ] ||
+        ! grep -Fq -f "$case/expected.txt" "$work/stderr"; then
+        echo "  expected failure naming the malformed manifest"; ok=0
+      fi
+    elif [ "$code" != 0 ]; then
+      echo "  script exited $code"; sed 's/^/    /' "$work/stderr"; ok=0
+    fi
     diff_or_fail "$case/inventory.tsv" "$work/inventory.tsv" inventory.tsv || ok=0
   else
     echo "  neither a Coverage case (head PATH) nor an inventory case (tree PATH)"; ok=0
