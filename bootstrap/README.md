@@ -85,12 +85,12 @@ Confirm the intended revision, Ready Kustomizations/HelmReleases, verification
 success on configured sources, and restored baseline addresses/resources.
 Claims must complete population and their Restore state must agree with
 [content evidence](../.agents/skills/restore-data/references/app-volumes.md#verifying-restored-content).
+A protected app's first install reports Ready without waiting for its pod, so
+also require `kubectl -n <namespace> rollout status deployment/<app>` for each.
 Check PostgreSQL's recovered data, roles/extensions, replication, resumed
 archiving and actual consumer recovery; earlier drills held consumers stopped,
 so they do not prove unattended recovery. Collect recovery logs promptly while
-the observation stack itself rebuilds. A human re-establishes Kubernetes
-read-only access by deleting any pre-rebuild `kubeconfig-readonly` in the
-main checkout, then running `mise run //kubernetes:readonly-token` there with
-the new administrative kubeconfig ([access](../docs/operations/access.md)).
-The task trusts the old file's expiry without asking the cluster, so it would
-otherwise keep a token the rebuilt cluster rejects.
+the observation stack itself rebuilds. For Kubernetes read-only access, a human
+deletes any pre-rebuild `kubeconfig-readonly` in the main checkout, because the
+task would trust its expiry, then runs `mise run //kubernetes:readonly-token`
+there with the new administrative kubeconfig ([access](../docs/operations/access.md)).

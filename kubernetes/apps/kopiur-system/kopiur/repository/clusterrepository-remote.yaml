@@ -24,10 +24,8 @@ spec:
       bucket: kopiur
       endpoint: "${SECRET_KOPIUR_R2_ENDPOINT}"
       region: auto
-  # Connect-only: a rebuild must find the existing repository, never
-  # initialise an empty one behind a repointed or wiped backend.
   create:
-    enabled: false
+    enabled: true
   deletionProtection:
     threshold: 10
   encryption:
