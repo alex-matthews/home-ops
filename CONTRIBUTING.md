@@ -26,7 +26,7 @@ mise exec --no-deps -- actionlint
 mise exec --no-deps -- zizmor --offline .github/workflows
 # Shell scripts, at warning level
 git ls-files -z -- '*.sh' | xargs -0 mise exec --no-deps -- shellcheck -S warning --
-# Chart Verify's scripts against their offline cases
+# Chart Verify's offline Coverage cases
 .github/tests/chart-signing/run.sh
 # One app's own resources; its components and parent patches are not applied
 mise exec -- kubectl kustomize kubernetes/apps/<namespace>/<app>/app
@@ -54,7 +54,7 @@ identity described in [access](docs/operations/access.md).
 
 CI scripts are bash with `set -euo pipefail`, clean under ShellCheck at
 warning level. Run `mise install yq` from the checkout before running the
-chart scripts. They resolve the pinned binary before reading other trees.
+Coverage script. It resolves the pinned binary before reading other trees.
 Model checks use `tool` in the checkout. After labelling a pull request
 `verify/declared`, push a fresh commit. A rerun keeps the original labels.
 

@@ -4,15 +4,12 @@
 # Coverage uses base PATH, head PATH, expected and exit. declared defaults
 # to false. head-ref overrides the head SHA passed to Coverage. The runner
 # sorts both sides, keeps duplicates and never rewrites expectations.
-# Inventory uses tree PATH and inventory (exact TSV). For failures set
-# exit to nonzero and expected to a path required in stderr.
 # Paths are tree-relative. Bodies are literal, including blank lines and
 # empty files, except a lone @fixtures/NAME.yaml copies that file.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 here="$root/.github/tests/chart-signing"
 coverage="$root/.github/scripts/chart-signing-coverage.sh"
-inventory="$root/.github/scripts/chart-signing-inventory.sh"
 failed=0; passed=0
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
@@ -38,9 +35,8 @@ materialise() { # case-file name destination
     case "$section" in
       expected) path=expected.txt ;;
       exit) path=expected.exit ;;
-      inventory) path=inventory.tsv ;;
       declared|head-ref) path="$section" ;;
-      'base '*|'head '*|'tree '*) path="${section%% *}/${section#* }" ;;
+      'base '*|'head '*) path="${section%% *}/${section#* }" ;;
       *) echo "unknown section: $section" >&2; return 1 ;;
     esac
     # Keep malformed fixture paths inside the temporary case directory.
@@ -79,40 +75,23 @@ for name in "${cases[@]}"; do
   case="$work/input"
   materialise "$source" "$name" "$case"
   ok=1
-  if [ -d "$case/head" ]; then
-    repo="$work/repo"; mkdir -p "$repo"
-    git -C "$repo" init -q -b main
-    git -C "$repo" config user.email fixture@example.invalid; git -C "$repo" config user.name fixture
-    cp -R "$case/base/." "$repo/"; git -C "$repo" add -A; git -C "$repo" commit -q -m base --allow-empty
-    base="$(git -C "$repo" rev-parse HEAD)"
-    find "$repo" -mindepth 1 -maxdepth 1 -not -name .git -exec rm -rf {} +
-    cp -R "$case/head/." "$repo/"; git -C "$repo" add -A; git -C "$repo" commit -q -m head --allow-empty
-    head="$(git -C "$repo" rev-parse HEAD)"
-    declared="$(cat "$case/declared" 2> /dev/null || echo false)"
-    [ -f "$case/head-ref" ] && head="$(cat "$case/head-ref")"
-    set +e
-    (cd "$repo" && "$coverage" "$base" "$head" "$declared" > "$work/out" 2>&1); code=$?
-    set -e
-    sort "$work/out" > "$work/out.sorted"; sort "$case/expected.txt" > "$work/exp.sorted"
-    diff_or_fail "$work/exp.sorted" "$work/out.sorted" output || ok=0
-    [ "$code" = "$(cat "$case/expected.exit")" ] || { echo "  exit $code, expected $(cat "$case/expected.exit")"; ok=0; }
-  elif [ -d "$case/tree" ]; then
-    set +e
-    (cd "$case/tree" && "$inventory" --tsv > "$work/inventory.tsv" 2> "$work/stderr"); code=$?
-    set -e
-    if [ -f "$case/expected.exit" ]; then
-      if [ "$(cat "$case/expected.exit")" != nonzero ] || [ "$code" = 0 ] ||
-        [ ! -s "$case/expected.txt" ] ||
-        ! grep -Fq -f "$case/expected.txt" "$work/stderr"; then
-        echo "  expected failure naming the malformed manifest"; ok=0
-      fi
-    elif [ "$code" != 0 ]; then
-      echo "  script exited $code"; sed 's/^/    /' "$work/stderr"; ok=0
-    fi
-    diff_or_fail "$case/inventory.tsv" "$work/inventory.tsv" inventory.tsv || ok=0
-  else
-    echo "  neither a Coverage case (head PATH) nor an inventory case (tree PATH)"; ok=0
-  fi
+  [ -d "$case/head" ] || { echo "missing head PATH: $name" >&2; exit 1; }
+  repo="$work/repo"; mkdir -p "$repo"
+  git -C "$repo" init -q -b main
+  git -C "$repo" config user.email fixture@example.invalid; git -C "$repo" config user.name fixture
+  cp -R "$case/base/." "$repo/"; git -C "$repo" add -A; git -C "$repo" commit -q -m base --allow-empty
+  base="$(git -C "$repo" rev-parse HEAD)"
+  find "$repo" -mindepth 1 -maxdepth 1 -not -name .git -exec rm -rf {} +
+  cp -R "$case/head/." "$repo/"; git -C "$repo" add -A; git -C "$repo" commit -q -m head --allow-empty
+  head="$(git -C "$repo" rev-parse HEAD)"
+  declared="$(cat "$case/declared" 2> /dev/null || echo false)"
+  [ -f "$case/head-ref" ] && head="$(cat "$case/head-ref")"
+  set +e
+  (cd "$repo" && "$coverage" "$base" "$head" "$declared" > "$work/out" 2>&1); code=$?
+  set -e
+  sort "$work/out" > "$work/out.sorted"; sort "$case/expected.txt" > "$work/exp.sorted"
+  diff_or_fail "$work/exp.sorted" "$work/out.sorted" output || ok=0
+  [ "$code" = "$(cat "$case/expected.exit")" ] || { echo "  exit $code, expected $(cat "$case/expected.exit")"; ok=0; }
   if [ "$ok" = 1 ]; then echo "ok   $name"; passed=$((passed + 1)); else echo "FAIL $name"; failed=$((failed + 1)); fi
   rm -rf "$work"
 done
