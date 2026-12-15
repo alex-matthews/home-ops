@@ -33,7 +33,6 @@ releases:
           - crd/ciliumbgpadvertisements.cilium.io
           - crd/ciliumbgpclusterconfigs.cilium.io
           - crd/ciliumbgppeerconfigs.cilium.io
-          - crd/ciliuml2announcementpolicies.cilium.io
           - crd/ciliumloadbalancerippools.cilium.io
           - --timeout=2m
         events:

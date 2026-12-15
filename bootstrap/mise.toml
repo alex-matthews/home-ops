@@ -40,8 +40,7 @@ until op=$(talosctl -n "$controller" bootstrap 2>&1 || true) && [[ "$op" == *"Al
 done
 '''
 
-# Without --direct the kubeconfig targets the stable DNS endpoint, whose VIP
-# only exists after Flux reconciles Cilium's networking on a rebuild.
+# Use --direct until the API address is reachable through Cilium.
 [tasks.kubeconfig]
 hide = true
 lock = "{{ vars.cluster_lock }}"
