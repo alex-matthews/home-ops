@@ -25,11 +25,11 @@ spec:
             signal: "source not ready/suspended"
 
         # Containers that restarted in the last 6 hours
-        # increase() would count every old restart again when
-        # kube-state-metrics is replaced and its series start afresh
+        # The termination time decides: a restart count alone misreads the new
+        # series that start when kube-state-metrics is replaced
         - record: cockpit:attention
           expr: |-
-            label_replace(label_replace(sum by (namespace, pod, container) (increase_prometheus(kube_pod_container_status_restarts_total[6h])) > 0, "resource", "$1", "pod", "(.*)"), "detail", "$1", "container", "(.*)")
+            label_replace(label_replace(clamp_min(sum by (namespace, pod, container) (increase_prometheus(kube_pod_container_status_restarts_total[6h])), 1) and on (namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp > time() - 6h), "resource", "$1", "pod", "(.*)"), "detail", "$1", "container", "(.*)")
           labels:
             area: pods
             signal: "restarts 6h"
@@ -52,7 +52,7 @@ spec:
         # Containers OOM-killed in the last 6 hours
         - record: cockpit:attention
           expr: |-
-            label_replace(label_replace((sum by (namespace, pod, container) (increase_prometheus(kube_pod_container_status_restarts_total[6h])) > 0) * on(namespace, pod, container) group_left(reason) max by (namespace, pod, container, reason) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1), "resource", "$1", "pod", "(.*)"), "detail", "$1", "container", "(.*)")
+            label_replace(label_replace(max by (namespace, pod, container, reason) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1 and on (namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp > time() - 6h)), "resource", "$1", "pod", "(.*)"), "detail", "$1", "container", "(.*)")
           labels:
             area: pods
             signal: "OOMKilled 6h"
