@@ -36,24 +36,25 @@ spec:
               MEMINI_EMBED_MODEL: BAAI/bge-small-en-v1.5
               MEMINI_EMBED_DIMS: "384"
               MEMINI_EMBED_QUERY_PREFIX: "Represent this sentence for searching relevant passages: "
-              # The UI cannot override these defaults. Keep memory explicit.
-              # Automatic recall crossed sessions on prompts and file reads.
-              # Save prompts asked agents to save decisions and omit tiers.
-              # The extra briefing sections ranked items by access count.
+              # The UI cannot override these defaults. Agents choose when
+              # to save and search. Automatic recall fired on other sessions'
+              # messages and rarely found anything relevant. Save prompts
+              # asked agents to record decisions without a tier. The extra
+              # briefing sections ranked items by access count.
               MEMINI_CLIENT_DEFAULTS: '{"recall":false,"capture_turns":false,"inline_extract":false,"auto_save":false,"session_digest":false,"inject_briefing_pinned":5,"inject_briefing_facts":3,"inject_briefing_procedures":0,"inject_briefing_recent":0,"inject_briefing_max_tok":1500}'
-              # No LLM. Condensing failed offline tests and has no turns
-              # with capture off. Keep heuristic jobs off too.
+              # Condensing failed offline tests and has no input with turn
+              # capture off. Jobs that can run without an LLM stay off too.
               MEMINI_DISTILL_ON_WRITE: "false"
               MEMINI_CONSOLIDATE_MODE: "off"
               MEMINI_ASSESS_INTERVAL: "0s"
               MEMINI_PROMOTE_INTERVAL: "0s"
-              # Only supersession should retire durable memories. Default
-              # demotion expires them after 30 days and daily deduplication
-              # can remove even pinned memories.
+              # Keep durable memories until superseded. By default, a memory
+              # nobody has recalled can drop to the 30-day episodic tier.
+              # Daily deduplication can hide even pinned near-duplicates.
               MEMINI_DEMOTE_AFTER: "0s"
               MEMINI_DEDUP_TIERS: working,episodic
-              # Untiered writes above this limit expire as working memory.
-              # Lessons run to 800 characters, twice the default.
+              # At the 400-character default, an 800-character lesson saved
+              # without a tier would land in working memory and expire.
               MEMINI_CLASSIFY_MAX_CHARS: "1000"
               MEMINI_RERANK: http://litellm.ai.svc.cluster.local:4000
               MEMINI_RERANK_MODEL: tei/gte-reranker-modernbert-base
@@ -66,8 +67,9 @@ spec:
                     # stays in composite order until the next restart.
                     optional: true
               MEMINI_RERANK_POOL: "8"
-              # Fit eight 2,048-character documents, query and envelope in
-              # one request. The 6,000-character default serialises them.
+              # The pool grows to ten for a default recall. All ten documents
+              # at 2,048 characters each fit with the query in one request.
+              # The 6,000-character default would send them in serial batches.
               MEMINI_RERANK_MAX_BATCH_CHARS: "48000"
               MEMINI_RERANK_MAX_CONCURRENCY: "1"
               # Below the clients' 30 s budget. No score floor, so a timeout

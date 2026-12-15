@@ -8,9 +8,10 @@ spec:
   groups:
     - name: talos-logs-relay.rules
       rules:
-        # Unreachable or 5xx responses count as retries. Sustained retries
-        # catch a stuck relay, queued chunks a slow one. Error and drop
-        # windows must exceed the alert delay to catch a single lost batch.
+        # Fluent Bit counts a retry when VictoriaLogs is unreachable or
+        # returns a 5xx. Sustained retries reveal a stuck relay. A backlog
+        # shows a slow one. Keep the error and drop windows longer than
+        # `for` so a single lost batch can trigger the alert.
         - alert: TalosLogsNotShipping
           expr: |-
             max by (pod) (

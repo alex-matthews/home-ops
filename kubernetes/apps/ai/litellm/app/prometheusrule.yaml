@@ -15,8 +15,8 @@ spec:
             summary: "memini has spent over half its weekly LiteLLM budget"
           labels:
             severity: warning
-        # Only paid models count towards this limit. memini's current
-        # models are free. At the limit, paid calls fail until reset.
+        # Calls to paid models fail until the budget resets. All models on
+        # memini's key are currently free, so none can spend the budget.
         - alert: MeminiBudgetSpent
           expr: |-
             litellm_remaining_api_key_budget_metric{api_key_alias="memini"} <= 0

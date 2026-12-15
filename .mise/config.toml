@@ -36,14 +36,15 @@ zizmor = "1.33.1"
 
 [hooks]
 postinstall = "lefthook install"
-# Keep the shell usable when the cluster is unreachable.
+# `|| true` keeps the shell usable when the cluster is unreachable.
 enter = [
   "mise run //kubernetes:readonly-token || true",
   "mise run //kubernetes:cert-reminder || true",
   "mise run //talos:cert-reminder || true",
 ]
 
-# All checkouts share this lock. A reset releases it before the node returns.
+# All checkouts on this machine share the lock. A reset releases it
+# without waiting for the node to come back.
 [vars]
 cluster_lock = "home-ops-main-cluster"
 
@@ -58,7 +59,8 @@ complete "node" run="basename -s .yaml.j2 \"$(git rev-parse --show-toplevel)\"/t
 hide = true
 run = "gum log -t rfc3339 -s -l"
 
-# Use raw for sensitive output or piped data to avoid task logs and labels.
+# Set `raw` on tasks whose output is data or may contain a secret.
+# Otherwise mise labels the output and can save it in the task log.
 [tasks.template]
 hide = true
 raw = true

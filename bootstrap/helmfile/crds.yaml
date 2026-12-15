@@ -4,7 +4,7 @@
 # Template with --include-crds, then filter for CustomResourceDefinition
 # before piping to kubectl. Never apply or sync these releases with Helmfile.
 #
-# Install before Flux so CRD consumers need no extra ordering edges.
+# Installing CRDs before Flux starts saves each consumer a dependsOn entry.
 
 helmDefaults:
   args:

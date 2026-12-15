@@ -59,7 +59,8 @@ talosctl machineconfig patch <(printf '%s\n' "$cluster") \
     -p @<(printf '%s\n' "$node_patch")
 '''
 
-# Check every node before the first reset. An empty mount table is a failure.
+# Read every node's mounts before the first reset. A failed read, an empty
+# table or an RBD mapping on any node stops the whole task.
 [tasks.reset-cluster]
 description = "Reset all nodes; refuses while any node still maps an RBD volume"
 usage = '''

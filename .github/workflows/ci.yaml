@@ -2,8 +2,9 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: CI
 
-# Retargeting starts no run. Check PRs only against main so Build Success
-# cannot carry over from a different base. Push or reopen to start a run.
+# Retargeting a PR to main starts no run. We check PRs only against main
+# so the required Build Success check cannot carry over from another base.
+# Push a commit or reopen the PR to start a run.
 on:
   push:
     branches:
@@ -76,7 +77,8 @@ jobs:
           cache: false
           install_args: aqua:home-operations/flate
 
-      # --base can miss other consumers of shared components or parent patches.
+      # Render the whole tree because --base can miss other consumers of
+      # a shared component or parent patch.
       - name: Run Flate
         run: mise exec -- flate test
 
@@ -130,7 +132,8 @@ jobs:
           DECLARED: ${{ contains(github.event.pull_request.labels.*.name, 'verify/declared') }}
         run: .github/scripts/chart-signing-coverage.sh "$BASE_SHA" "$HEAD_SHA" "$DECLARED"
 
-  # Advisory because registry and Sigstore outages can fail this check.
+  # Only changed templates with Cosign tag pins get a signature check.
+  # Registry and Sigstore outages can fail it, so the result is advisory.
   signatures:
     if: ${{ github.event_name == 'pull_request' }}
     name: Chart Verify - Signatures

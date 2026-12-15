@@ -29,9 +29,9 @@ spec:
               # Pin the data path across image upgrades.
               THELOUNGE_HOME: /config/thelounge
               THELOUNGE_PORT: &port 80
-              # Pin destructive defaults so retention changes need review.
-              # Flags override config.js. A background job deletes SQLite
-              # messages older than 30 days.
+              # A background job deletes SQLite messages older than 30 days.
+              # We pin the image defaults so retention changes need review.
+              # The image passes them as flags that override config.js.
               THELOUNGE_MESSAGE_STORAGE: "[sqlite]"
               THELOUNGE_STORAGE_POLICY_ENABLED: "true"
               THELOUNGE_STORAGE_POLICY_MAX_AGE_DAYS: "30"

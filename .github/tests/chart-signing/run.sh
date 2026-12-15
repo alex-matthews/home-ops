@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # usage: run.sh [CASE...]
-# In cases/*.txt, reserve === NAME for cases and --- SECTION for sections.
-# Coverage uses base PATH, head PATH, expected and exit. declared defaults
-# to false. head-ref overrides the head SHA passed to Coverage. The runner
-# sorts both sides, keeps duplicates and never rewrites expectations.
-# Paths are tree-relative. Bodies are literal, including blank lines and
-# empty files, except a lone @fixtures/NAME.yaml copies that file.
+# In cases/*.txt, "=== NAME" starts a case and "--- SECTION" a section.
+# The sections are base PATH, head PATH, expected, exit, declared (default
+# false) and head-ref, which overrides the head SHA passed to Coverage.
+# Paths are relative to each tree. Bodies are literal, including blank lines.
+# An empty body makes an empty file. A lone @fixtures/NAME.yaml copies the
+# named fixture. The runner sorts actual and expected output, keeps duplicates
+# and never rewrites expectations.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 here="$root/.github/tests/chart-signing"

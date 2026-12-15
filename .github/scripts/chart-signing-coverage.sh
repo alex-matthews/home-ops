@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # usage: chart-signing-coverage.sh BASE_REF HEAD_REF [true|false]
-# Pass true if the PR has verify/declared. Exit 1 for policy violations,
-# 2 for unreadable refs or manifests. See the coverage rules in
-# docs/policy/decisions.md#chart-exclusions-and-coverage.
+# The third argument is true if the PR has the verify/declared label.
+# Exit 1 means a policy violation and 2 an unreadable ref or manifest.
+# See docs/policy/decisions.md#chart-exclusions-and-coverage.
 set -euo pipefail
 
 BASE=${1:?base ref}; HEAD=${2:?head ref}; DECLARED=${3:-false}
@@ -20,10 +20,11 @@ for ref in "$BASE" "$HEAD"; do
   git rev-parse --verify --quiet "$ref^{tree}" > /dev/null || die "ref '$ref' cannot be read"
 done
 
-# TSV fields are path, name, URL, reason, encoded verify, doc count, kind
-# and control flag. Use "-" for missing reasons because `read` collapses
-# empty tab-separated fields. Parse every document to catch escaped kinds.
-# Replace control characters and flag them so they cannot shift columns.
+# TSV fields are path, name, URL, reason, encoded verify block, document
+# count, kind and control flag. A missing reason is "-" because `read`
+# collapses empty tab-separated fields. Parse each document since a text
+# search misses quoted or escaped kinds. Control characters become "?" to
+# preserve the columns, and the flag tells the caller to reject the source.
 sources() {
   local ref=$1 dir path
   # git archive rejects a missing path.

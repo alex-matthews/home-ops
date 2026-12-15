@@ -24,8 +24,9 @@ spec:
       prometheus: http://vmsingle-victoria-metrics.{{ .Release.Namespace }}.svc.cluster.local:8428
       gallery:
         enabled: false
-      # Only single version labels may survive aggregation. Public JSON
-      # exposes the first sample's labels. See docs/policy/public-surfaces.md.
+      # The public JSON includes every label on the first sample. Aggregate
+      # away all labels except a single version label on version badges.
+      # See docs/policy/public-surfaces.md.
       badges:
         - title: Talos
           id: talos_version

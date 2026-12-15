@@ -78,9 +78,9 @@ spec:
             expr: sum(vmalert_recording_rules_last_evaluation_samples{group!="kube-scheduler.rules"}) without(id) < 1
         etcdHighNumberOfLeaderChanges:
           spec:
-            # A restart can lower the maximum and mimic a counter reset.
-            # Per-member increase_prometheus uses the first sample as
-            # the baseline. A new counter need not start at zero.
+            # Upstream takes the maximum across members. A restart can lower
+            # it and mimic a counter reset. Applying increase_prometheus per
+            # member also avoids counting the first sample as a rise from zero.
             expr: increase_prometheus(etcd_server_leader_changes_seen_total{job=~".*etcd.*"}[15m]) >= 4
       groups:
         vl-health:

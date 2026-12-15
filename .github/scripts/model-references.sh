@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Check that LiteLLM serves and permits each model a client names.
-# Fail on missing fields so a config change cannot bypass the check.
+# LiteLLM must serve every model a client names and the client's virtual key
+# must allow it. Fail on missing fields too, in case a setting has moved.
 set -euo pipefail
 
 tool() { mise exec -- "$@"; }
@@ -51,7 +51,8 @@ for file in "${keys[@]}"; do
   done
 done
 
-# Resolve the reference to its issuing virtual key after release expansion.
+# Find the virtual key by Secret name and data key. In the Secret name,
+# {{ .Release.Name }} stands for the HelmRelease's name.
 key_for() {
   local release name data
   release="$(tool yq -N '.metadata.name' "$1")"

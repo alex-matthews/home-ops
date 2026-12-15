@@ -32,7 +32,8 @@ spec:
       existingSecret: konflate-webhook-token-secret
     httpRoute:
       enabled: true
-      # Pin the site root. Gatus would probe the /mcp deny rule first.
+      # Without this override the Gatus sidecar probes the route's first
+      # path match, the /mcp deny rule, and gets a 404.
       annotations:
         gatus.home-operations.com/endpoint: |-
           url: https://{{ .Release.Name }}.${SECRET_DOMAIN}/
@@ -43,7 +44,7 @@ spec:
       hostnames:
         - "{{ .Release.Name }}.${SECRET_DOMAIN}"
       # MCP is internal only (docs/policy/public-surfaces.md). The longer
-      # prefix must return 404 before the catch-all for every method.
+      # /mcp prefix wins over the catch-all and returns 404 for every method.
       additionalRules:
         - filters:
             - type: ExtensionRef

@@ -6,7 +6,8 @@
     "github>home-operations/renovate-presets//apps/talosFactory.json5#12.0.0",
     ":timezone(Pacific/Auckland)",
   ],
-  // Override the preset. Branch automerge waits forever for PR-only checks.
+  // The preset's branch automerge would wait forever for checks that
+  // only run on pull requests.
   automergeType: "pr",
   // The main ruleset does not require up-to-date branches, and `auto` would
   // still rebase every automerge PR each time main moves

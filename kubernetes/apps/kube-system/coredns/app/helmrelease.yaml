@@ -21,9 +21,10 @@ spec:
     image:
       repository: mirror.gcr.io/coredns/coredns
     replicaCount: 2
-    # Keep one replica serving through drains and upgrades. The PDB
-    # protects the last Ready pod. Anti-affinity needs a third node for
-    # a surge or the upgrade stalls until Flux rolls back and retries.
+    # The PDB protects the last Ready replica during drains. Anti-affinity
+    # keeps replicas on separate nodes, so a surge pod needs a third
+    # schedulable control-plane node. Without one the upgrade stalls until
+    # Helm times out, then Flux rolls back and retries.
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1

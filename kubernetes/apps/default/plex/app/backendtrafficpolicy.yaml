@@ -27,8 +27,8 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: plex
-      # Rule policies replace route defaults. Repeat the idle timeout
-      # but omit buffering, which breaks the WebSocket upgrade.
+      # A rule policy replaces the route policy, so the idle timeout needs
+      # repeating here. Request buffering would break the WebSocket upgrade.
       sectionName: events
   timeout:
     http:
