@@ -26,8 +26,7 @@ spec:
             env:
               MEMINI_API_KEYS_FILE: /etc/memini/api-keys.yaml
               MEMINI_BACKEND: postgres
-              # memini migrates its schema on every start, so it connects as
-              # the database owner.
+              # Startup migrations need the database owner.
               MEMINI_POSTGRES_DSN:
                 valueFrom:
                   secretKeyRef:
@@ -37,33 +36,24 @@ spec:
               MEMINI_EMBED_MODEL: BAAI/bge-small-en-v1.5
               MEMINI_EMBED_DIMS: "384"
               MEMINI_EMBED_QUERY_PREFIX: "Represent this sentence for searching relevant passages: "
-              # Locks the client defaults; the UI cannot change them. Memory
-              # is explicit: agents save and search on purpose. Automatic
-              # recall is off for prompts and file reads alike: it fired on
-              # other sessions' messages and rarely served anything relevant.
-              # Turn capture is off, and so are the plugin's save directive
-              # and save nudge, which ask agents to save decisions and to omit
-              # the tier. The briefing keeps the pins and the three facts most
-              # used; its how-tos and recent items came by access count, not
-              # relevance.
+              # The UI cannot override these defaults. Keep memory explicit.
+              # Automatic recall crossed sessions on prompts and file reads.
+              # Save prompts asked agents to save decisions and omit tiers.
+              # The extra briefing sections ranked items by access count.
               MEMINI_CLIENT_DEFAULTS: '{"recall":false,"capture_turns":false,"inline_extract":false,"auto_save":false,"session_digest":false,"inject_briefing_pinned":5,"inject_briefing_facts":3,"inject_briefing_procedures":0,"inject_briefing_recent":0,"inject_briefing_max_tok":1500}'
-              # No LLM: it was all but idle, and condensing, the one job it was
-              # about to take, failed offline tests and has nothing to work on
-              # with capture off. The jobs memini can still run without one,
-              # with heuristics, stay off as well.
+              # No LLM. Condensing failed offline tests and has no turns
+              # with capture off. Keep heuristic jobs off too.
               MEMINI_DISTILL_ON_WRITE: "false"
               MEMINI_CONSOLIDATE_MODE: "off"
               MEMINI_ASSESS_INTERVAL: "0s"
               MEMINI_PROMOTE_INTERVAL: "0s"
-              # Durable memories leave recall only when superseded. By
-              # default, demotion sends an unrecalled one to the 30-day
-              # episodic tier, and the daily dedup pass tombstones
-              # near-duplicates in every tier, pins included.
+              # Only supersession should retire durable memories. Default
+              # demotion expires them after 30 days and daily deduplication
+              # can remove even pinned memories.
               MEMINI_DEMOTE_AFTER: "0s"
               MEMINI_DEDUP_TIERS: working,episodic
-              # A write with no tier that is longer than this is filed as
-              # working and expires. Agents' saved lessons run to 500–800
-              # characters; the default is 400.
+              # Untiered writes above this limit expire as working memory.
+              # Lessons run to 800 characters, twice the default.
               MEMINI_CLASSIFY_MAX_CHARS: "1000"
               MEMINI_RERANK: http://litellm.ai.svc.cluster.local:4000
               MEMINI_RERANK_MODEL: tei/gte-reranker-modernbert-base
@@ -72,15 +62,12 @@ spec:
                   secretKeyRef:
                     name: memini-litellm-key
                     key: LITELLM_API_KEY
-                    # The operator mints this key after the proxy is ready.
-                    # Without it memini still starts, and recall keeps the
-                    # composite order until the next restart picks it up.
+                    # If the operator issues this key after startup, ranking
+                    # stays in composite order until the next restart.
                     optional: true
               MEMINI_RERANK_POOL: "8"
-              # A ceiling per rerank request, counting the query and request
-              # envelope as well as the documents. Well above eight at the
-              # 2,048-character cap, so the pool goes in one request; the
-              # default of 6,000 splits it into serial requests.
+              # Fit eight 2,048-character documents, query and envelope in
+              # one request. The 6,000-character default serialises them.
               MEMINI_RERANK_MAX_BATCH_CHARS: "48000"
               MEMINI_RERANK_MAX_CONCURRENCY: "1"
               # Below the clients' 30 s budget. No score floor, so a timeout

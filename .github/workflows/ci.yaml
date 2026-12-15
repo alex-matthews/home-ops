@@ -2,11 +2,9 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: CI
 
-# The main ruleset requires Build Success, which answers for the jobs it
-# needs. A job joins or leaves that list without a ruleset change.
-# Pull requests are checked against main only, as in the workflows this
-# replaced. Retargeting one to main starts no run, so it must not carry a
-# Build Success earned against another base; a push or a reopen earns one.
+# The main ruleset requires Build Success. Its job list can change
+# without a ruleset edit. Check PRs only against main so retargeting
+# cannot reuse another base's result. A push or reopen starts a run.
 on:
   push:
     branches:
@@ -85,8 +83,7 @@ jobs:
       - name: Run Flate
         run: mise exec -- flate test
 
-  # Renders every node's machine configuration with a throwaway secrets
-  # bundle, so it needs no 1Password and contacts no node.
+  # Render all nodes offline with throwaway secrets. No 1Password needed.
   talos:
     name: Talos
     runs-on: ubuntu-26.04
@@ -139,11 +136,9 @@ jobs:
           DECLARED: ${{ contains(github.event.pull_request.labels.*.name, 'verify/declared') }}
         run: .github/scripts/chart-signing-coverage.sh "$BASE_SHA" "$HEAD_SHA" "$DECLARED"
 
-  # Advisory, so Build Success does not need it: it depends on Sigstore and
-  # the registries answering. It checks keyless Cosign identities at tag pins.
-  # A source is the inline chart template of a helmrelease.yaml; a release
-  # whose template is unchanged from the base is skipped, and so is a source
-  # without a verify block, whose exclusion Coverage checks.
+  # Signatures is advisory because registries and Sigstore can fail.
+  # Check changed inline chart templates with pinned keyless identities.
+  # Coverage checks exclusions.
   signatures:
     if: ${{ github.event_name == 'pull_request' }}
     name: Chart Verify - Signatures
@@ -251,7 +246,6 @@ jobs:
           done 3< <(jq -r '.[]' <<< "$CHANGED_FILES")
           exit "$failed"
 
-  # The Coverage and inventory scripts against their offline cases.
   fixtures:
     name: Chart Verify - Fixtures
     runs-on: ubuntu-26.04

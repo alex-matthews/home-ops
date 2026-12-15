@@ -41,11 +41,9 @@ spec:
       parentRefs:
         - name: envoy-external
           namespace: network
-      # Prometheus scrapes /metrics in-cluster via the ServiceMonitor; nothing
-      # consumes it through the public route, so answer it with 404 there
-      # (docs/policy/public-surfaces.md). Gatus routes case-insensitively,
-      # hence the RE2 match alongside the literal prefix; both sort before
-      # the catch-all rule.
+      # Only the in-cluster monitor needs /metrics. Block every case variant
+      # before the catch-all because Gatus routes case-insensitively.
+      # See docs/policy/public-surfaces.md.
       additionalRules:
         - filters:
             - type: ExtensionRef

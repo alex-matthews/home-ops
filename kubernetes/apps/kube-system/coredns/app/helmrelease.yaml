@@ -21,12 +21,9 @@ spec:
     image:
       repository: mirror.gcr.io/coredns/coredns
     replicaCount: 2
-    # Keep one replica serving through updates and drains: a surge pod
-    # starts before an old one stops, the PDB holds the last Ready replica
-    # back from eviction, and the two replicas never share a node. The surge
-    # pod needs the third control-plane node; with only two schedulable the
-    # rollout stalls, and once the Helm upgrade times out Flux rolls it back
-    # and retries.
+    # Keep one replica serving through drains and upgrades. The PDB
+    # protects the last Ready pod. Anti-affinity needs a third node for
+    # a surge or the upgrade stalls until Flux rolls back and retries.
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
@@ -57,9 +54,7 @@ spec:
             parameters: "@kubernetes"
           - name: forward
             parameters: . /etc/resolv.conf
-          # servfail 0: upstream failures here are intermittent and the same
-          # names resolve on retry, so replaying a cached SERVFAIL for 5s only
-          # widens the blast radius.
+          # Retries often succeed. Caching SERVFAIL for 5s repeats the failure.
           - name: cache
             configBlock: |-
               prefetch 20

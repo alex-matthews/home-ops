@@ -26,17 +26,12 @@ spec:
               repository: ghcr.io/home-operations/thelounge
               tag: 4.5.2@sha256:b1603864b3eae673f780aa56e966d9b488986ed71d2260b408ebc9a6d5cdd0df
             env:
-              # Already this image's default, kept explicit so a future image
-              # bump cannot relocate the data path silently
+              # Pin the data path across image upgrades.
               THELOUNGE_HOME: /config/thelounge
               THELOUNGE_PORT: &port 80
-              # Adopting this image's storage policy: sqlite only, and a background
-              # task deleting every message older than 30 days. These four are the
-              # image's own defaults, restated here because they delete data — the
-              # retention this cluster keeps should be visible in git rather than
-              # inherited, and an upstream change to the window should be a diff.
-              # They reach thelounge as --config flags, which Config.merge applies
-              # after config.js is read, so they override the config file.
+              # Pin destructive defaults so retention changes need review.
+              # Flags override config.js. A background job deletes SQLite
+              # messages older than 30 days.
               THELOUNGE_MESSAGE_STORAGE: "[sqlite]"
               THELOUNGE_STORAGE_POLICY_ENABLED: "true"
               THELOUNGE_STORAGE_POLICY_MAX_AGE_DAYS: "30"

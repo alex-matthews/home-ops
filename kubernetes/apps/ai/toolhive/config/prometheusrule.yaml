@@ -8,9 +8,8 @@ spec:
   groups:
     - name: toolhive.rules
       rules:
-        # The phase turns Degraded whenever a backend fails its health
-        # check; 15 minutes rides out a rollout's restart. Aggregating away
-        # the status labels keeps the timer running across phase changes.
+        # Wait out restarts. Aggregate away status labels so phase changes
+        # cannot reset the 15-minute timer.
         - alert: VirtualMCPServerNotReady
           expr: |-
             max by (customresource_kind, exported_namespace, name) (toolhive_resource_info{customresource_kind="VirtualMCPServer", ready!="True"}) == 1
