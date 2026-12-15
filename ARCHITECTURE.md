@@ -40,8 +40,7 @@ On a new cluster nothing is yet running to install anything, so the
 the nodes, initialises etcd, applies base resources and CRDs, then uses
 Helmfile to install the core charts, including flux-operator and
 flux-instance. Flux Operator manages the Flux controllers through a
-FluxInstance, and from that point Git drives the cluster. Bootstrap is a
-one-off handover; reconciliation is the steady state.
+FluxInstance, and from that point Git drives the cluster.
 
 ## From a commit to a workload
 
@@ -201,7 +200,11 @@ so TLS issuance depends on Cloudflare API access as well as on the cluster.
 Routing decides how a request reaches a service and TLS protects the
 connection; neither decides who may use the service. The
 [public-surface guidance](docs/policy/public-surfaces.md) owns the
-controls an exposed service needs.
+controls an exposed service needs. Pocket ID is the cluster's sign-in
+service. Its Kubernetes operator runs it from a
+[PocketIDInstance](kubernetes/apps/security/pocket-id/instance/pocketidinstance.yaml),
+an app uses it only once it declares a client, and its users and passkeys
+live in its own PostgreSQL database.
 
 ## Configuration and credentials
 
@@ -223,8 +226,7 @@ describe.
 
 Both paths rest on material that an operator supplies during bootstrap.
 Reconciliation does not generate its own access to 1Password, nor can it
-decrypt SOPS data without the key material it was given. Those inputs are
-prerequisites of the cluster, held outside it by people, not outputs of it.
+decrypt SOPS data without the key material it was given.
 
 ## Persistent data and recovery
 
