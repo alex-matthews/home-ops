@@ -1,23 +1,16 @@
 #!/usr/bin/env bash
-# Chart signing inventory (docs/policy/decisions.md#chart-trust, #2145). Offline: yq only.
-#
-# Derive exclusions and pinned signing subjects from the manifests. "Verified"
-# means configured verification, not a live signature check.
-#
 # usage: chart-signing-inventory.sh [--tsv]
+# "Verified" reports the configured check. No signatures are fetched.
 set -euo pipefail
 
 ANNOTATION_REASON=home-ops/chart-verify-exclusion-reason
-# Recognize the configured mirror and registry-promoter signers offline, not
-# the registry URL. Both are mirror custody under the chart-trust policy.
+# Both mirror and promoter signatures indicate mirror custody.
 export MIRROR_ISSUER='^https://token\.actions\.githubusercontent\.com$'
 export MIRROR_SUBJECT='^https://github\.com/home-operations/charts-mirror/\.github/workflows/app-builder\.yaml@refs/heads/main$'
 export PROMOTER_ISSUER='^https://accounts\.google\.com$'
 export PROMOTER_SUBJECT='^krel-trust@k8s-releng-prod\.iam\.gserviceaccount\.com$'
-# Fixtures and archived trees run outside the checkout. Keep its pinned yq.
 yq="$(mise -C "$(dirname "$0")/../.." which yq)"
 
-# A source is the inline OCIRepository chart template of a helmrelease.yaml.
 rows="$(find kubernetes -name helmrelease.yaml -print0 | sort -z |
   while IFS= read -r -d '' path; do
     if [[ "$path" == *[[:cntrl:]]* ]]; then

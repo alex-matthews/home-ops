@@ -3,7 +3,6 @@ monorepo_root = true
 
 [env]
 FLATE_PATH = "{{config_root}}/kubernetes/apps"
-# flux-instance runs Flux without chart digest tracking; renders match it.
 FLATE_DISABLE_CHART_DIGEST_TRACKING = "true"
 KUBECONFIG = "{{config_root}}/kubeconfig-readonly"
 MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
@@ -15,7 +14,6 @@ _.file = ["{{config_root}}/.secrets.env"]
 [tools]
 actionlint = "1.7.12"
 age = "1.4.0"
-# Chart-source signature re-validation (docs/policy/decisions.md#chart-trust); run via `mise exec -- cosign`.
 cosign = "3.1.6"
 flux2 = "2.10.2"
 "aqua:home-operations/flate" = "0.8.2"
@@ -24,18 +22,12 @@ gum = "2.0.2"
 helm = "4.3.3"
 helmfile = "1.9.0"
 jq = "1.8.2"
-# Kopiur CLI. Tracks the v1alpha1 CRDs, so keep it on the operator's release;
-# bump it with the kopiur chart, not independently. mise exposes it as
-# `kopiur`, not `kubectl-kopiur`, so invoke it directly rather than as a
-# kubectl plugin.
+# Match the operator release. The CLI uses its v1alpha1 API.
 "github:home-operations/kopiur" = "0.11.6"
 kubectl = "1.37.4"
 kustomize = "5.8.3"
 lefthook = "2.3.3"
-# oxc's standalone oxfmt binary: no Node. version_prefix keeps mise and
-# Renovate on oxfmt_v* tags; rename_exe installs it as `oxfmt`.
 "github:oxc-project/oxc" = { version = "0.82.0", version_prefix = "oxfmt_v", matching_regex = "^oxfmt-", rename_exe = "oxfmt" }
-# Lints the bash scripts CI runs (.github/scripts, tests); run via `mise exec -- shellcheck`.
 shellcheck = "0.12.0"
 sops = "3.13.3"
 talosctl = "1.15.0-rc.0"
@@ -44,19 +36,14 @@ zizmor = "1.33.1"
 
 [hooks]
 postinstall = "lefthook install"
-# A sitting starts with a fresh read-only token (#2021): a no-op while the
-# current one has more than an hour left. The other two warn once the
-# administrative talosconfig or kubeconfig has 30 days or less left. The
-# `|| true` keeps a shell usable when the cluster is unreachable.
+# Keep the shell usable when the cluster is unreachable.
 enter = [
   "mise run //kubernetes:readonly-token || true",
   "mise run //kubernetes:cert-reminder || true",
   "mise run //talos:cert-reminder || true",
 ]
 
-# One lock for every task that disrupts a node, bootstraps the cluster or
-# renews the talosconfig, shared by all checkouts on this machine. It gates no
-# health: a reset returns, and releases it, before the node is back.
+# All checkouts share this lock. A reset releases it before the node returns.
 [vars]
 cluster_lock = "home-ops-main-cluster"
 
@@ -71,10 +58,7 @@ complete "node" run="basename -s .yaml.j2 \"$(git rev-parse --show-toplevel)\"/t
 hide = true
 run = "gum log -t rfc3339 -s -l"
 
-# op inject only when the render holds a 1Password reference, so secretless
-# templates skip the prompt. Paths are relative to the caller's directory.
-# `raw` on a task keeps mise from labelling its stdout or keeping it in a task
-# log: set it wherever the output is data or may hold a secret.
+# Use raw for sensitive output or piped data to avoid task logs and labels.
 [tasks.template]
 hide = true
 raw = true
@@ -105,6 +89,5 @@ config_roots = ["bootstrap", "kubernetes", "talos"]
 lockfile = false
 
 [settings]
-# A second locked task fails at once, naming the holder, instead of queueing.
 task.lock_timeout = "0s"
 task.quiet = true

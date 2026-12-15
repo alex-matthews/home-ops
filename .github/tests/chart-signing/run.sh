@@ -1,23 +1,13 @@
 #!/usr/bin/env bash
-# Runs the cases in .github/tests/chart-signing/cases/*.txt offline (#2145).
-#
-# Each case starts with "=== NAME"; each section starts with "--- SECTION".
-# Coverage sections: base PATH, head PATH, expected, exit, declared (defaults
-# to false), head-ref (optional override).
-# Inventory sections: tree PATH and inventory (the expected --tsv rows).
-# For failures add exit (nonzero) and expected (a path required in stderr).
-# Section bodies are literal, including blank lines; an empty body is an
-# empty file. A body containing only @fixtures/NAME.yaml copies that literal
-# manifest unchanged. Expected outputs stay inline in each case.
-# Marker lines are reserved. Paths are relative to the corresponding tree.
-#
-# Coverage cases build two commits in a temporary repository to exercise
-# real git reads; yq also runs unchanged. Inventory output is compared
-# byte-for-byte; Coverage output is sorted, retaining duplicates.
-#
-# usage: .github/tests/chart-signing/run.sh [CASE...]
-# To update an expectation, edit its expected/exit or inventory section and
-# review the diff. Expectations are never overwritten by a run.
+# usage: run.sh [CASE...]
+# In cases/*.txt, reserve === NAME for cases and --- SECTION for sections.
+# Coverage uses base PATH, head PATH, expected and exit. declared defaults
+# to false. head-ref overrides the head SHA passed to Coverage. The runner
+# sorts both sides, keeps duplicates and never rewrites expectations.
+# Inventory uses tree PATH and inventory (exact TSV). For failures set
+# exit to nonzero and expected to a path required in stderr.
+# Paths are tree-relative. Bodies are literal, including blank lines and
+# empty files, except a lone @fixtures/NAME.yaml copies that file.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 here="$root/.github/tests/chart-signing"
@@ -27,7 +17,6 @@ failed=0; passed=0
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
-# Materialise one case as inputs and expectations in a temporary directory.
 materialise() { # case-file name destination
   local source=$1 wanted=$2 dest=$3 number section path body reference
   mkdir -p "$dest" "$work/sections"
@@ -100,7 +89,6 @@ for name in "${cases[@]}"; do
     cp -R "$case/head/." "$repo/"; git -C "$repo" add -A; git -C "$repo" commit -q -m head --allow-empty
     head="$(git -C "$repo" rev-parse HEAD)"
     declared="$(cat "$case/declared" 2> /dev/null || echo false)"
-    # A case may name a head ref that does not exist, to test the ref check.
     [ -f "$case/head-ref" ] && head="$(cat "$case/head-ref")"
     set +e
     (cd "$repo" && "$coverage" "$base" "$head" "$declared" > "$work/out" 2>&1); code=$?

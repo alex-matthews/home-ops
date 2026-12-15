@@ -1,8 +1,6 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/helmfile
 
-# Flux takes over after these releases.
-
 helmDefaults:
   cleanupOnFail: true
   forceConflicts: true

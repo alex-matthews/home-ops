@@ -2,9 +2,8 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: CI
 
-# The main ruleset requires Build Success. Its job list can change
-# without a ruleset edit. Check PRs only against main so retargeting
-# cannot reuse another base's result. A push or reopen starts a run.
+# Retargeting starts no run. Check PRs only against main so Build Success
+# cannot carry over from a different base. Push or reopen to start a run.
 on:
   push:
     branches:
@@ -77,13 +76,10 @@ jobs:
           cache: false
           install_args: aqua:home-operations/flate
 
-      # --base renders only what changed, so a full run is the only check of
-      # what a shared component or a parent patch does to its other consumers.
-      # .mise/config.toml supplies FLATE_PATH and the chart digest setting.
+      # --base can miss other consumers of shared components or parent patches.
       - name: Run Flate
         run: mise exec -- flate test
 
-  # Render all nodes offline with throwaway secrets. No 1Password needed.
   talos:
     name: Talos
     runs-on: ubuntu-26.04
@@ -107,8 +103,6 @@ jobs:
           MISE_TASK_RUN_AUTO_INSTALL: "false"
         run: mise run //talos:validate
 
-  # Offline. Every chart source carries one verify block or one declared
-  # exclusion, and a removed or changed identity needs verify/declared.
   coverage:
     if: ${{ github.event_name == 'pull_request' }}
     name: Chart Verify - Coverage
@@ -136,9 +130,7 @@ jobs:
           DECLARED: ${{ contains(github.event.pull_request.labels.*.name, 'verify/declared') }}
         run: .github/scripts/chart-signing-coverage.sh "$BASE_SHA" "$HEAD_SHA" "$DECLARED"
 
-  # Signatures is advisory because registries and Sigstore can fail.
-  # Check changed inline chart templates with pinned keyless identities.
-  # Coverage checks exclusions.
+  # Advisory because registry and Sigstore outages can fail this check.
   signatures:
     if: ${{ github.event_name == 'pull_request' }}
     name: Chart Verify - Signatures
@@ -279,8 +271,7 @@ jobs:
     runs-on: ubuntu-26.04
     permissions: {}
     steps:
-      # Every needed job must succeed. Coverage runs only on pull requests,
-      # so only there may it not be skipped.
+      # Only Coverage may skip, and only outside pull requests.
       - name: Check the required jobs
         env:
           EVENT: ${{ github.event_name }}

@@ -33,7 +33,6 @@ description = "Delete local Flux Kustomization"
 extends = "namespaced"
 run = 'mise run //kubernetes:render-local-ks "$usage_ns" "$usage_name" | kubectl delete -f -'
 
-# The expiry is read from the JWT, so the no-op path needs no network.
 [tasks.readonly-token]
 description = "Mint the read-only session kubeconfig from a bounded ServiceAccount token (#2021)"
 usage = 'arg "[duration]" help="Lifetime of the token" default="8h"'
@@ -74,8 +73,6 @@ extends = "namespaced"
 raw = true
 run = 'kubectl view-secret -n "$usage_ns" "$usage_name"'
 
-# Run by the mise enter hook: silent unless the administrative kubeconfig's
-# client certificate has 30 days or less left.
 [tasks.cert-reminder]
 hide = true
 run = '''
