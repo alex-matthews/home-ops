@@ -26,10 +26,9 @@ duplicates="$(tool yq -N 'select(.kind == "LiteLLMVirtualKey") | .metadata.name'
 failures=""
 checked=0
 
-# check <client> <key, or - for any served model> <file> <yq expression> [<prefix>]
-# With a prefix, only models carrying it are LiteLLM's, and it is stripped.
+# check <client> <key, or - for any served model> <file> <yq expression>
 check() {
-  local client="$1" key="$2" file="$3" expr="$4" prefix="${5:-}" models allowed model
+  local client="$1" key="$2" file="$3" expr="$4" models allowed model
   models="$(tool yq -N "$expr" "$file")"
   if [ -z "$models" ] || grep -qx null <<< "$models"; then
     echo "$client: $file is missing a model at $expr" >&2
@@ -42,10 +41,6 @@ check() {
     [ -n "$allowed" ] || { echo "$client: no LiteLLMVirtualKey $key with models" >&2; exit 2; }
   fi
   while IFS= read -r model; do
-    if [ -n "$prefix" ]; then
-      [[ $model == "$prefix"* ]] || continue
-      model="${model#"$prefix"}"
-    fi
     checked=$((checked + 1))
     if ! grep -qxF -- "$model" <<< "$served"; then
       failures+="$client: $model is not served by LiteLLM"$'\n'

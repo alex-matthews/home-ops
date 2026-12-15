@@ -247,7 +247,6 @@ jobs:
             else
               echo "::error file=$file::$url:$tag does not verify under the manifest's identity: $(tail -1 cosign.err)"
               failed=1
-              continue
             fi
           done 3< <(jq -r '.[]' <<< "$CHANGED_FILES")
           exit "$failed"

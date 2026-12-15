@@ -1,13 +1,10 @@
 === v01-missing-reason
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
 new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -24,14 +21,11 @@ spec:
   interval: 1h
 === v02-unknown-reason
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason 'maybe'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
 new source without a verify block, declared maybe: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -51,14 +45,11 @@ spec:
   interval: 1h
 === v03-block-and-reason
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has both a verify block and home-ops/chart-verify-exclusion-reason; a verified source carries no exclusion reason
 new source with a verify block: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -83,36 +74,27 @@ spec:
   interval: 1h
 === v08-wrong-filename
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/source.yaml::HelmRelease demo must live in a file named helmrelease.yaml so the chart checks see it
 new source without a verify block, declared unsigned: kubernetes/apps/demo/app/source.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/source.yaml
 @fixtures/unsigned.yaml
 === v12-new-source-with-reason
 --- base .keep
---- declared
-false
 --- exit
 0
 --- expected
 new source without a verify block, declared unsigned: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/unsigned.yaml
 === v15-verifier-gap-complete
 --- base .keep
---- declared
-false
 --- exit
 0
 --- expected
 new source without a verify block, declared verifier-gap: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -132,14 +114,11 @@ spec:
   interval: 1h
 === v17-reason-is-a-regex
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo declares the unknown exclusion reason '.*'; valid values: unsigned, keyed-unpinned, verifier-gap, unverifiable
 new source without a verify block, declared .*: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -158,24 +137,18 @@ spec:
       url: oci://registry.example.test/charts/demo
   interval: 1h
 === v19-head-ref-unreadable
---- base .keep
 --- base kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
---- declared
-false
 --- exit
 2
 --- expected
 ::error::ref 'deadbeef' cannot be read
 --- head-ref
 deadbeef
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/verified.yaml
 === v21-duplicate-identity
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
@@ -183,21 +156,17 @@ false
 ::error file=kubernetes/apps/demo/other/helmrelease.yaml::demo at oci://registry.example.test/charts/demo is declared more than once; every source needs its own name and URL
 new source without a verify block, declared unsigned: kubernetes/apps/demo/app/helmrelease.yaml
 new source without a verify block, declared unsigned: kubernetes/apps/demo/other/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 @fixtures/unsigned.yaml
 --- head kubernetes/apps/demo/other/helmrelease.yaml
 @fixtures/unsigned.yaml
 === v22-kind-written-with-escape
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
 new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -219,7 +188,6 @@ spec:
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo must be the only YAML document in its file
 new source without a verify block, declared unsigned: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -248,7 +216,6 @@ metadata:
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo must be the only YAML document in its file
 new source without a verify block, declared unsigned: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 kind: ConfigMap
@@ -279,18 +246,14 @@ HEAD
 --- expected
 Error: bad file 'kubernetes/apps/demo/app/helmrelease.yaml': go-yaml load error in parser (while parsing a flow node) at L2.C1: did not find expected node content
 ::error::could not parse the manifests at 'HEAD'
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 kind: [
 === v30-standalone-source-rejected
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/ocirepository.yaml::OCIRepository demo is a standalone chart source; declare the chart in its HelmRelease's inline template (spec.chart) so the chart checks see it
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -315,14 +278,11 @@ spec:
     provider: cosign
 === v31-reason-on-the-release-declares-nothing
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::demo has no verify block and no home-ops/chart-verify-exclusion-reason; add a verify block after re-validating the identity (docs/policy/decisions.md#chart-trust), or declare one of: unsigned, keyed-unpinned, verifier-gap, unverifiable
 new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -340,14 +300,11 @@ spec:
   interval: 1h
 === v32-reason-with-a-tab
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
 new source without a verify block, declared unsigned?broken: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -367,14 +324,11 @@ spec:
   interval: 1h
 === v33-reason-with-an-embedded-newline
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
 new source without a verify block, declared unsigned?broken: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -394,14 +348,11 @@ spec:
   interval: 1h
 === v34-reason-with-a-trailing-newline
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
 new source without a verify block, declared unsigned?: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -421,14 +372,11 @@ spec:
   interval: 1h
 === v35-reason-with-a-nul
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
 new source without a verify block, declared unsigned?: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -448,14 +396,11 @@ spec:
   interval: 1h
 === v36-url-with-a-tab
 --- base .keep
---- declared
-false
 --- exit
 1
 --- expected
 ::error file=kubernetes/apps/demo/app/helmrelease.yaml::HelmRelease demo has a control character (shown as ?) in its path, name, chart URL or home-ops/chart-verify-exclusion-reason; remove it
 new source without a verify block, declared none: kubernetes/apps/demo/app/helmrelease.yaml
---- head .keep
 --- head kubernetes/apps/demo/app/helmrelease.yaml
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
