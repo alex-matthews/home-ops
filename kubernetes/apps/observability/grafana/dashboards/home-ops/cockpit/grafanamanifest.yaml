@@ -316,7 +316,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
+            vizConfig: &redAtThree
               kind: VizConfig
               group: stat
               version: 12.0.1
@@ -391,7 +391,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
+            vizConfig: &percentSeries
               kind: VizConfig
               group: timeseries
               version: 12.0.1
@@ -565,41 +565,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
-              kind: VizConfig
-              group: timeseries
-              version: 12.0.1
-              spec:
-                options:
-                  legend:
-                    calcs:
-                      - lastNotNull
-                    displayMode: table
-                    placement: bottom
-                    showLegend: true
-                  tooltip:
-                    hideZeros: false
-                    mode: multi
-                    sort: none
-                fieldConfig:
-                  defaults:
-                    unit: percent
-                    decimals: 1
-                    thresholds:
-                      mode: absolute
-                      steps:
-                        - value: null
-                          color: green
-                    custom:
-                      drawStyle: line
-                      fillOpacity: 8
-                      gradientMode: opacity
-                      lineInterpolation: smooth
-                      lineWidth: 1
-                      pointSize: 4
-                      showPoints: never
-                      spanNulls: false
-                  overrides: []
+            vizConfig: *percentSeries
         panel-5:
           kind: Panel
           spec:
@@ -634,47 +600,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
-              kind: VizConfig
-              group: stat
-              version: 12.0.1
-              spec:
-                options:
-                  colorMode: value
-                  graphMode: none
-                  justifyMode: center
-                  orientation: auto
-                  percentChangeColorMode: standard
-                  reduceOptions:
-                    calcs:
-                      - lastNotNull
-                    fields: ""
-                    values: false
-                  showPercentChange: false
-                  textMode: value
-                  wideLayout: false
-                fieldConfig:
-                  defaults:
-                    mappings:
-                      - type: value
-                        options:
-                          "0":
-                            text: OK
-                            color: green
-                            index: 0
-                    thresholds:
-                      mode: absolute
-                      steps:
-                        - value: null
-                          color: green
-                        - value: 1
-                          color: yellow
-                        - value: 3
-                          color: red
-                    color:
-                      mode: thresholds
-                    noValue: No data
-                  overrides: []
+            vizConfig: *redAtThree
         panel-50:
           kind: Panel
           spec:
@@ -707,7 +633,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
+            vizConfig: &redAtThreeZeroDecimals
               kind: VizConfig
               group: stat
               version: 12.0.1
@@ -784,48 +710,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
-              kind: VizConfig
-              group: stat
-              version: 12.0.1
-              spec:
-                options:
-                  colorMode: value
-                  graphMode: none
-                  justifyMode: center
-                  orientation: auto
-                  percentChangeColorMode: standard
-                  reduceOptions:
-                    calcs:
-                      - lastNotNull
-                    fields: ""
-                    values: false
-                  showPercentChange: false
-                  textMode: value
-                  wideLayout: false
-                fieldConfig:
-                  defaults:
-                    decimals: 0
-                    mappings:
-                      - type: value
-                        options:
-                          "0":
-                            text: OK
-                            color: green
-                            index: 0
-                    thresholds:
-                      mode: absolute
-                      steps:
-                        - value: null
-                          color: green
-                        - value: 1
-                          color: yellow
-                        - value: 3
-                          color: red
-                    color:
-                      mode: thresholds
-                    noValue: No data
-                  overrides: []
+            vizConfig: *redAtThreeZeroDecimals
         panel-52:
           kind: Panel
           spec:
@@ -858,48 +743,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
-              kind: VizConfig
-              group: stat
-              version: 12.0.1
-              spec:
-                options:
-                  colorMode: value
-                  graphMode: none
-                  justifyMode: center
-                  orientation: auto
-                  percentChangeColorMode: standard
-                  reduceOptions:
-                    calcs:
-                      - lastNotNull
-                    fields: ""
-                    values: false
-                  showPercentChange: false
-                  textMode: value
-                  wideLayout: false
-                fieldConfig:
-                  defaults:
-                    decimals: 0
-                    mappings:
-                      - type: value
-                        options:
-                          "0":
-                            text: OK
-                            color: green
-                            index: 0
-                    thresholds:
-                      mode: absolute
-                      steps:
-                        - value: null
-                          color: green
-                        - value: 1
-                          color: yellow
-                        - value: 3
-                          color: red
-                    color:
-                      mode: thresholds
-                    noValue: No data
-                  overrides: []
+            vizConfig: *redAtThreeZeroDecimals
         panel-53:
           kind: Panel
           spec:
@@ -934,48 +778,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
-              kind: VizConfig
-              group: stat
-              version: 12.0.1
-              spec:
-                options:
-                  colorMode: value
-                  graphMode: none
-                  justifyMode: center
-                  orientation: auto
-                  percentChangeColorMode: standard
-                  reduceOptions:
-                    calcs:
-                      - lastNotNull
-                    fields: ""
-                    values: false
-                  showPercentChange: false
-                  textMode: value
-                  wideLayout: false
-                fieldConfig:
-                  defaults:
-                    decimals: 0
-                    mappings:
-                      - type: value
-                        options:
-                          "0":
-                            text: OK
-                            color: green
-                            index: 0
-                    thresholds:
-                      mode: absolute
-                      steps:
-                        - value: null
-                          color: green
-                        - value: 1
-                          color: yellow
-                        - value: 3
-                          color: red
-                    color:
-                      mode: thresholds
-                    noValue: No data
-                  overrides: []
+            vizConfig: *redAtThreeZeroDecimals
         panel-54:
           kind: Panel
           spec:
@@ -1084,48 +887,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
-              kind: VizConfig
-              group: stat
-              version: 12.0.1
-              spec:
-                options:
-                  colorMode: value
-                  graphMode: none
-                  justifyMode: center
-                  orientation: auto
-                  percentChangeColorMode: standard
-                  reduceOptions:
-                    calcs:
-                      - lastNotNull
-                    fields: ""
-                    values: false
-                  showPercentChange: false
-                  textMode: value
-                  wideLayout: false
-                fieldConfig:
-                  defaults:
-                    decimals: 0
-                    mappings:
-                      - type: value
-                        options:
-                          "0":
-                            text: OK
-                            color: green
-                            index: 0
-                    thresholds:
-                      mode: absolute
-                      steps:
-                        - value: null
-                          color: green
-                        - value: 1
-                          color: yellow
-                        - value: 3
-                          color: red
-                    color:
-                      mode: thresholds
-                    noValue: No data
-                  overrides: []
+            vizConfig: *redAtThreeZeroDecimals
         panel-6:
           kind: Panel
           spec:
@@ -1157,47 +919,7 @@ spec:
                       hidden: false
                 transformations: []
                 queryOptions: {}
-            vizConfig:
-              kind: VizConfig
-              group: stat
-              version: 12.0.1
-              spec:
-                options:
-                  colorMode: value
-                  graphMode: none
-                  justifyMode: center
-                  orientation: auto
-                  percentChangeColorMode: standard
-                  reduceOptions:
-                    calcs:
-                      - lastNotNull
-                    fields: ""
-                    values: false
-                  showPercentChange: false
-                  textMode: value
-                  wideLayout: false
-                fieldConfig:
-                  defaults:
-                    mappings:
-                      - type: value
-                        options:
-                          "0":
-                            text: OK
-                            color: green
-                            index: 0
-                    thresholds:
-                      mode: absolute
-                      steps:
-                        - value: null
-                          color: green
-                        - value: 1
-                          color: yellow
-                        - value: 3
-                          color: red
-                    color:
-                      mode: thresholds
-                    noValue: No data
-                  overrides: []
+            vizConfig: *redAtThree
         panel-60:
           kind: Panel
           spec:
