@@ -207,6 +207,16 @@
       matchFileNames: ["**/database.yaml"],
       extractVersion: "^(?<version>\\d+\\.\\d+\\.\\d+)-\\d+$",
     },
+    {
+      description: "Hold Pocket ID and its operator at their current majors until the Renovate dashboard box is ticked: the operator stops on a Pocket ID major it does not support",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "ghcr.io/aclerici38/charts/pocket-id-operator",
+        "ghcr.io/pocket-id/pocket-id",
+      ],
+      matchUpdateTypes: ["major"],
+      dependencyDashboardApproval: true,
+    },
     // Labels: update type
     {
       matchUpdateTypes: ["major"],
