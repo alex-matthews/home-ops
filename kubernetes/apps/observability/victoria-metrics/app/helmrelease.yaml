@@ -79,8 +79,8 @@ spec:
         etcdHighNumberOfLeaderChanges:
           spec:
             # A restart can lower the maximum and mimic a counter reset.
-            # Per-member increase_prometheus ignores a new series' first
-            # value, as in PromQL.
+            # Per-member increase_prometheus uses the first sample as
+            # the baseline. A new counter need not start at zero.
             expr: increase_prometheus(etcd_server_leader_changes_seen_total{job=~".*etcd.*"}[15m]) >= 4
       groups:
         vl-health:
@@ -378,8 +378,8 @@ spec:
                 for: 30m
                 labels:
                   severity: warning
-              # The 16ms bucket gives an exact count of slow WAL fsyncs.
-              # The 10ms guideline would need interpolation within 8–16ms.
+              # Compare the estimated p99 with the 16ms bucket boundary.
+              # The 10ms guideline falls inside the 8–16ms bucket.
               - alert: EtcdWalFsyncSlow
                 annotations:
                   summary: etcd WAL fsync p99 on {{ $labels.instance }} has been above 16ms over the last hour

@@ -53,10 +53,10 @@ identity described in [access](docs/operations/access.md).
 ### Changing CI scripts and tooling
 
 CI scripts are bash with `set -euo pipefail`, clean under ShellCheck at
-warning level. Resolve yq through mise. Model checks use `tool` in the
-checkout. Chart scripts resolve the pinned binary before reading external
-trees. After labelling a pull request `verify/declared`, push a
-fresh commit: a rerun of an old job keeps its original labels.
+warning level. Run `mise install yq` from the checkout before running the
+chart scripts. They resolve the pinned binary before reading other trees.
+Model checks use `tool` in the checkout. After labelling a pull request
+`verify/declared`, push a fresh commit. A rerun keeps the original labels.
 
 Operator workflows are mise tasks: a `mise.toml` in `talos/`, `bootstrap/` and
 `kubernetes/`, with shared helpers and the environment in `.mise/config.toml`. A
