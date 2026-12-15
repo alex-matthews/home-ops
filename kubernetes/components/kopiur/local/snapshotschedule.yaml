@@ -11,4 +11,3 @@ spec:
     # H hashes a deterministic per-app minute so the fleet spreads across the
     # hour instead of stampeding; timezone inherits from the repository.
     cron: "H * * * *"
-    runOnCreate: false

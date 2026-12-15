@@ -11,6 +11,9 @@ spec:
   sources:
     - pvc:
         name: "${APP}"
+      # Preserve off-site snapshot history when the claim is renamed. Restores
+      # must select this remote policy explicitly.
+      sourcePathOverride: "/pvc/${APP}"
   # Explicit rather than defaulted: the upstream default shifted once already
   # (Direct -> Snapshot) and this field decides whether the app PVC is read
   # live or from a CSI snapshot.
