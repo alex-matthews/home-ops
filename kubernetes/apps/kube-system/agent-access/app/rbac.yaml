@@ -26,8 +26,9 @@ aggregationRule:
         home-operations.com/aggregate-to-agent-readonly: "true"
 ---
 # Local fragment: cluster-scoped core resources and every non-core API
-# group the cluster serves, read verbs only. Core-group secrets are the
-# one deliberate omission from the whole identity. When a new operator
+# group the cluster serves, read verbs only. The whole identity leaves out
+# two things on purpose: core-group secrets, and Pocket ID's users, whose
+# status holds a working sign-in code for an hour. When a new operator
 # introduces an API group, add it here (or ship an aggregate-to-view
 # label) — the capability listing in #1921 is re-run to confirm.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -112,6 +113,19 @@ rules:
       - tuppr.home-operations.com
     resources:
       - "*"
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - pocketid.internal
+    resources:
+      - pocketidapis
+      - pocketidclaimmappingpolicies
+      - pocketidcustomscopes
+      - pocketidinstances
+      - pocketidoidcclients
+      - pocketidusergroups
     verbs:
       - get
       - list
