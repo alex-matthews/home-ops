@@ -15,9 +15,8 @@ spec:
             summary: "memini has spent over half its weekly LiteLLM budget"
           labels:
             severity: warning
-        # Calls to a charged model are refused from here until the budget
-        # resets. memini's models are all free, so only a charged model added
-        # to its key can spend it.
+        # Calls to paid models fail until the budget resets. All models on
+        # memini's key are currently free, so none can spend the budget.
         - alert: MeminiBudgetSpent
           expr: |-
             litellm_remaining_api_key_budget_metric{api_key_alias="memini"} <= 0

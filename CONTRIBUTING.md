@@ -24,9 +24,9 @@ mise exec --no-deps -- oxfmt --check . '!**/*.sops.yaml' '!**/*.sops.yml'
 mise exec --no-deps -- actionlint
 # Workflow security audits that need no network
 mise exec --no-deps -- zizmor --offline .github/workflows
-# Shell scripts and the fixture stand-in, at warning level
-git ls-files -z -- '*.sh' .github/tests/chart-signing/bin/yq | xargs -0 mise exec --no-deps -- shellcheck -S warning --
-# Chart Verify's scripts against their offline cases
+# Shell scripts, at warning level
+git ls-files -z -- '*.sh' | xargs -0 mise exec --no-deps -- shellcheck -S warning --
+# Chart Verify's offline Coverage cases
 .github/tests/chart-signing/run.sh
 # One app's own resources; its components and parent patches are not applied
 mise exec -- kubectl kustomize kubernetes/apps/<namespace>/<app>/app
@@ -53,9 +53,10 @@ identity described in [access](docs/operations/access.md).
 ### Changing CI scripts and tooling
 
 CI scripts are bash with `set -euo pipefail`, clean under ShellCheck at
-warning level, and call tools through their `tool` wrapper so the fixtures can
-substitute stand-ins. After labelling a pull request `verify/declared`, push a
-fresh commit: a rerun of an old job keeps its original labels.
+warning level. Run `mise install yq` from the checkout before running the
+Coverage script. It resolves the pinned binary before reading other trees.
+Model checks use `tool` in the checkout. After labelling a pull request
+`verify/declared`, push a fresh commit. A rerun keeps the original labels.
 
 Operator workflows are mise tasks: a `mise.toml` in `talos/`, `bootstrap/` and
 `kubernetes/`, with shared helpers and the environment in `.mise/config.toml`. A

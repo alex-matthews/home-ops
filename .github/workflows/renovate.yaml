@@ -61,5 +61,4 @@ jobs:
           RENOVATE_REPOSITORIES: ${{ github.repository }}
         with:
           token: ${{ steps.app-token.outputs.token }}
-          # Pinned: Renovate proposes its own upgrades, merged by hand.
           renovate-image: ghcr.io/renovatebot/renovate:45.32.2@sha256:4947fcc4524d19633a8ba8f83429e9afa174b15b572b316b819900b645e41e69

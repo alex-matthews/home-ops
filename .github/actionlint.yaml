@@ -1,6 +1,5 @@
 ---
-# actionlint 1.7.12 predates GitHub's ubuntu-26.04 label and has no other way
-# to accept one. Remove this file once a release knows the label.
+# Remove this file once actionlint recognises the ubuntu-26.04 runner label.
 self-hosted-runner:
   labels:
     - ubuntu-26.04

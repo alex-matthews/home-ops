@@ -2,11 +2,9 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: CI
 
-# The main ruleset requires Build Success, which answers for the jobs it
-# needs. A job joins or leaves that list without a ruleset change.
-# Pull requests are checked against main only, as in the workflows this
-# replaced. Retargeting one to main starts no run, so it must not carry a
-# Build Success earned against another base; a push or a reopen earns one.
+# Retargeting a PR to main starts no run. We check PRs only against main
+# so the required Build Success check cannot carry over from another base.
+# Push a commit or reopen the PR to start a run.
 on:
   push:
     branches:
@@ -55,7 +53,7 @@ jobs:
       # NUL-separated arguments: --files-from would skip a path starting with #.
       - name: Lint shell scripts
         run: |
-          git ls-files -z -- '*.sh' .github/tests/chart-signing/bin/yq |
+          git ls-files -z -- '*.sh' |
             xargs -0 mise exec --no-deps -- shellcheck -S warning --
 
       - name: Check formatting
@@ -79,14 +77,11 @@ jobs:
           cache: false
           install_args: aqua:home-operations/flate
 
-      # --base renders only what changed, so a full run is the only check of
-      # what a shared component or a parent patch does to its other consumers.
-      # .mise/config.toml supplies FLATE_PATH and the chart digest setting.
+      # Render the whole tree because --base can miss other consumers of
+      # a shared component or parent patch.
       - name: Run Flate
         run: mise exec -- flate test
 
-  # Renders every node's machine configuration with a throwaway secrets
-  # bundle, so it needs no 1Password and contacts no node.
   talos:
     name: Talos
     runs-on: ubuntu-26.04
@@ -110,8 +105,6 @@ jobs:
           MISE_TASK_RUN_AUTO_INSTALL: "false"
         run: mise run //talos:validate
 
-  # Offline. Every chart source carries one verify block or one declared
-  # exclusion, and a removed or changed identity needs verify/declared.
   coverage:
     if: ${{ github.event_name == 'pull_request' }}
     name: Chart Verify - Coverage
@@ -139,11 +132,8 @@ jobs:
           DECLARED: ${{ contains(github.event.pull_request.labels.*.name, 'verify/declared') }}
         run: .github/scripts/chart-signing-coverage.sh "$BASE_SHA" "$HEAD_SHA" "$DECLARED"
 
-  # Advisory, so Build Success does not need it: it depends on Sigstore and
-  # the registries answering. It checks keyless Cosign identities at tag pins.
-  # A source is the inline chart template of a helmrelease.yaml; a release
-  # whose template is unchanged from the base is skipped, and so is a source
-  # without a verify block, whose exclusion Coverage checks.
+  # Only changed templates with Cosign tag pins get a signature check.
+  # Registry and Sigstore outages can fail it, so the result is advisory.
   signatures:
     if: ${{ github.event_name == 'pull_request' }}
     name: Chart Verify - Signatures
@@ -251,7 +241,6 @@ jobs:
           done 3< <(jq -r '.[]' <<< "$CHANGED_FILES")
           exit "$failed"
 
-  # The Coverage and inventory scripts against their offline cases.
   fixtures:
     name: Chart Verify - Fixtures
     runs-on: ubuntu-26.04
@@ -285,8 +274,7 @@ jobs:
     runs-on: ubuntu-26.04
     permissions: {}
     steps:
-      # Every needed job must succeed. Coverage runs only on pull requests,
-      # so only there may it not be skipped.
+      # Only Coverage may skip, and only outside pull requests.
       - name: Check the required jobs
         env:
           EVENT: ${{ github.event_name }}

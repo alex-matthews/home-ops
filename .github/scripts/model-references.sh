@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Model references. Offline: yq only.
-#
-# Fail when a client names a model LiteLLM does not serve, or one its virtual
-# key does not allow. A missing field also fails: it means a client's config
-# moved, not that it names no models.
-#
-# usage: model-references.sh
+# LiteLLM must serve every model a client names and the client's virtual key
+# must allow it. Fail on missing fields too, in case a setting has moved.
 set -euo pipefail
 
 tool() { mise exec -- "$@"; }
@@ -13,7 +8,6 @@ tool() { mise exec -- "$@"; }
 litellm=kubernetes/apps/ai/litellm/app
 served="$(tool yq -N 'select(.kind == "LiteLLMModel") | .spec.modelName' "$litellm/litellmmodels.yaml")"
 [ -n "$served" ] || { echo "no LiteLLMModel found in $litellm/litellmmodels.yaml" >&2; exit 2; }
-# Each consumer declares its own key beside it.
 keys=()
 while IFS= read -r -d '' file; do
   keys+=("$file")
@@ -57,9 +51,8 @@ for file in "${keys[@]}"; do
   done
 done
 
-# key_for <file> <yq path to a secretKeyRef>: the virtual key that mints the
-# Secret and data key the reference names, reading "{{ .Release.Name }}" as the
-# HelmRelease's name.
+# Find the virtual key by Secret name and data key. In the Secret name,
+# {{ .Release.Name }} stands for the HelmRelease's name.
 key_for() {
   local release name data
   release="$(tool yq -N '.metadata.name' "$1")"

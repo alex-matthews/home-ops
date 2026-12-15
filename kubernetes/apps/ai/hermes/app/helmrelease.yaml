@@ -44,9 +44,8 @@ spec:
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
-            # The image supervises the gateway with s6 and restarts it on boot
-            # when its recorded state is running; an unsupervised gateway then
-            # collides with that one and exits.
+            # On boot, s6 restarts the gateway if its saved state is running.
+            # A second, unsupervised gateway then collides with it and exits.
             args:
               - gateway
               - run

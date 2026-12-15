@@ -59,8 +59,8 @@ talosctl machineconfig patch <(printf '%s\n' "$cluster") \
     -p @<(printf '%s\n' "$node_patch")
 '''
 
-# Every node's mounts are read before the first reset: a failed read, a table
-# with no rows or an RBD mapping on any node stops the task.
+# Read every node's mounts before the first reset. A failed read, an empty
+# table or an RBD mapping on any node stops the whole task.
 [tasks.reset-cluster]
 description = "Reset all nodes; refuses while any node still maps an RBD volume"
 usage = '''
@@ -164,8 +164,6 @@ image="$(mise run //talos:render-config "$usage_node" | yq -r -e 'select(.kind =
 talosctl -n "$usage_node" upgrade -i "$image" --timeout=10m ${args[@]+"${args[@]}"}
 '''
 
-# A bundle generated in memory, which nothing trusts or keeps, stands in for
-# the real one: no 1Password, no node and no factory call, so CI runs it too.
 [tasks.validate]
 description = "Validate every node's config with a generated secrets bundle"
 run = '''
@@ -183,8 +181,6 @@ for node in nodes/*/*.yaml.j2; do
 done
 '''
 
-# Run by the mise enter hook: silent unless the administrative talosconfig,
-# which everything else is minted from, has 30 days or less left.
 [tasks.cert-reminder]
 hide = true
 run = '''
@@ -207,9 +203,6 @@ schematic="$(mise run //:template "$file")"
 printf '%s\n' "$schematic" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -er '.id | select(test("^[0-9a-f]{64}$"))'
 '''
 
-# The bundle `talosctl gen secrets` writes, kept as one 1Password document.
-# Its item ID lives in the untracked .secrets.env, so the repository names
-# no vault or item.
 [tasks.secrets]
 hide = true
 raw = true

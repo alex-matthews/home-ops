@@ -2,10 +2,9 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: Mirrored Chart Watch
 
-# home-operations/charts-mirror drops a chart once upstream publishes its own
-# OCI chart and prunes the package six months later. Renovate cannot tell a
-# dropped chart from one with no update, so it stops offering bumps without
-# failing.
+# Once upstream publishes an OCI chart, the mirror drops the chart and
+# prunes its package six months later. Renovate cannot tell a dropped chart
+# from one with no updates.
 on:
   workflow_dispatch:
   schedule:

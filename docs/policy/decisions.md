@@ -46,7 +46,7 @@ Never loosen trust to clear failure.
 
 ## Chart exclusions and coverage
 
-Decided 2026-08-07, amended 2026-12-09.
+Decided 2026-08-07, amended 2026-12-16.
 
 A chart source is a HelmRelease's inline chart template (`spec.chart` with
 `kind: OCIRepository`), as onedr0p's apps declare it; helm-controller
@@ -61,9 +61,8 @@ signature). A publisher that stops signing needs an explicit exclusion. When
 an excluded chart's pin changes, recheck the new artifact for signing
 material with the [add-app guide](../../.agents/skills/add-app/SKILL.md)
 before carrying the exclusion forward; Signatures warns on that pull
-request. The exclusion inventory is not maintained here: the
-[inventory script](../../.github/scripts/chart-signing-inventory.sh) derives
-it from the manifests.
+request. Find the declarations in tracked manifests with
+`git grep -n 'home-ops/chart-verify-exclusion-reason:' -- 'kubernetes/**/helmrelease.yaml'`.
 
 The [coverage script](../../.github/scripts/chart-signing-coverage.sh),
 run by the Coverage job that [CI](../../.github/workflows/ci.yaml)'s required

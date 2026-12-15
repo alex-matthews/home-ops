@@ -1,9 +1,6 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/helmfile
 
-# Bootstraps core applications that provide a minimal runtime base for the
-# cluster. After this phase, Flux is ready to take over reconciliation.
-
 helmDefaults:
   cleanupOnFail: true
   forceConflicts: true

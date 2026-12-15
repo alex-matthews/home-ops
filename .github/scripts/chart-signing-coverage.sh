@@ -1,28 +1,17 @@
 #!/usr/bin/env bash
-# Chart verification coverage (docs/policy/decisions.md#chart-trust, #1967, #2145). Offline: git and yq only.
-#
-# A chart source is a HelmRelease's inline OCIRepository chart template
-# (spec.chart). Every source needs a verify block or a valid exclusion reason
-# on the template, a unique (name, URL) pair, and a single-document
-# helmrelease.yaml file. A standalone OCIRepository is rejected: nothing here
-# would check it.
-# Compare verify blocks by (name, URL), falling back to path: an exclusion
-# annotation never authorizes removal or alteration without verify/declared.
-#
 # usage: chart-signing-coverage.sh BASE_REF HEAD_REF [true|false]
-# The third argument is whether the PR has verify/declared. Exit 1 on policy
-# violations, 2 on unreadable refs/manifests; diagnostics use workflow commands.
+# The third argument is true if the PR has the verify/declared label.
+# Exit 1 means a policy violation and 2 an unreadable ref or manifest.
+# See docs/policy/decisions.md#chart-exclusions-and-coverage.
 set -euo pipefail
 
 BASE=${1:?base ref}; HEAD=${2:?head ref}; DECLARED=${3:-false}
 ANNOTATION_REASON=home-ops/chart-verify-exclusion-reason
 REASONS='unsigned keyed-unpinned verifier-gap unverifiable'
-# tojson of an absent verify block, base64-encoded as the source rows carry it.
+# Match yq's encoded empty string for a missing verify block.
 EMPTY_VERIFY="$(printf '""\n' | base64)"
 
-tool() {
-  if [ -n "${CHART_SIGNING_TOOLS:-}" ]; then "$CHART_SIGNING_TOOLS/$1" "${@:2}"; else mise exec -- "$@"; fi
-}
+yq="$(mise -C "$(dirname "$0")/../.." which yq)" || { echo "::error::pinned yq unavailable" >&2; exit 2; }
 failed=0
 err() { echo "::error file=$1::$2"; failed=1; }
 die() { echo "::error::$1" >&2; exit 2; }
@@ -31,28 +20,25 @@ for ref in "$BASE" "$HEAD"; do
   git rev-parse --verify --quiet "$ref^{tree}" > /dev/null || die "ref '$ref' cannot be read"
 done
 
-# sources REF -> TSV: path, name, URL, reason, encoded verify block, document
-# count, kind, control. kind is HelmRelease for a source and OCIRepository for a
-# standalone one. Parse every YAML document: textual kind searches miss valid
-# quoted/escaped spellings. Use "-" for absent reasons because Bash collapses
-# empty tab fields. Control characters in the path, name, URL or reason are
-# replaced with "?" so they cannot shift fields, and control is "true" so the
-# source is rejected.
+# TSV fields are path, name, URL, reason, encoded verify block, document
+# count, kind and control flag. A missing reason is "-" because `read`
+# collapses empty tab-separated fields. Parse each document since a text
+# search misses quoted or escaped kinds. Control characters become "?" to
+# preserve the columns, and the flag tells the caller to reject the source.
 sources() {
   local ref=$1 dir path
-  # A tree without kubernetes/ has no sources; git archive would refuse the pathspec.
+  # git archive rejects a missing path.
   [ -n "$(git ls-tree "$ref" -- kubernetes)" ] || return 0
   dir="$(mktemp -d)"
   git archive "$ref" -- kubernetes | tar -x -C "$dir" || { rm -rf "$dir"; die "git archive failed for '$ref'"; }
   local -a files=()
   while IFS= read -r path; do files+=("$path"); done < <(cd "$dir" && find kubernetes \( -name '*.yaml' -o -name '*.yml' \) -type f | sort)
   if [ "${#files[@]}" -gt 0 ]; then
-    (cd "$dir" && tool yq ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\" or (.kind == \"HelmRelease\" and .spec.chart.kind == \"OCIRepository\")) | [(\$path | sub(\"[[:cntrl:]]\"; \"?\")), ((.metadata.name // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.url // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.verify // \"\") | tojson | @base64), (\$docs | length), .kind, ([\$path, (.metadata.name // \"\"), (.spec.chart.spec.url // \"\"), (.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\")] | join(\"\") | test(\"[[:cntrl:]]\") | tostring)] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
+    (cd "$dir" && "$yq" ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\" or (.kind == \"HelmRelease\" and .spec.chart.kind == \"OCIRepository\")) | [(\$path | sub(\"[[:cntrl:]]\"; \"?\")), ((.metadata.name // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.url // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.verify // \"\") | tojson | @base64), (\$docs | length), .kind, ([\$path, (.metadata.name // \"\"), (.spec.chart.spec.url // \"\"), (.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\")] | join(\"\") | test(\"[[:cntrl:]]\") | tostring)] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
   fi
   rm -rf "$dir"
 }
 blank() { [ "$1" = - ] && printf '' || printf '%s' "$1"; }
-# in_list VALUE LIST: exact match against one space-separated word.
 in_list() {
   local item
   for item in $2; do [ "$1" = "$item" ] && return 0; done
@@ -69,7 +55,6 @@ while IFS=$'\t' read -r path name _; do
   err "$path" "OCIRepository $name is a standalone chart source; declare the chart in its HelmRelease's inline template (spec.chart) so the chart checks see it"
 done <<< "$standalone"
 
-# Whole-tree rules.
 while IFS=$'\t' read -r path name url reason verify documents _ control; do
   [ -n "$path" ] || continue
   if [ "$control" = true ]; then
@@ -93,9 +78,8 @@ while IFS=$'\t' read -r path name url reason verify documents _ control; do
   fi
 done <<< "$head_sources"
 
-# Diff rules: match by identity (name and URL), then by path.
-# Readers that stop early (awk's exit, grep -q) take here-strings: fed from a
-# pipe, a printf still writing gets SIGPIPE and pipefail fails the run.
+# Match name and URL first, then path. Here-strings avoid SIGPIPE under
+# pipefail when awk or grep exits early.
 find_base() { # name url path -> base path and verify field, or ABSENT
   awk -F'\t' -v n="$1" -v u="$2" -v p="$3" '
     $2 == n && $3 == u { print $1 "\t" $5; found = 1; exit }
