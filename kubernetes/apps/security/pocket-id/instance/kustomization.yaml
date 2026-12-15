@@ -7,4 +7,6 @@ resources:
   - ./httproutefilter.yaml
   - ./networkpolicy.yaml
   - ./pocketidinstance.yaml
+  - ./pocketiduser.yaml
+  - ./pocketidusergroup.yaml
   - ./servicemonitor.yaml
