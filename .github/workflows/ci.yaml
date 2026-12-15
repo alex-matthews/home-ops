@@ -55,7 +55,7 @@ jobs:
       # NUL-separated arguments: --files-from would skip a path starting with #.
       - name: Lint shell scripts
         run: |
-          git ls-files -z -- '*.sh' .github/tests/chart-signing/bin/yq |
+          git ls-files -z -- '*.sh' |
             xargs -0 mise exec --no-deps -- shellcheck -S warning --
 
       - name: Check formatting

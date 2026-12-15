@@ -20,9 +20,8 @@ REASONS='unsigned keyed-unpinned verifier-gap unverifiable'
 # tojson of an absent verify block, base64-encoded as the source rows carry it.
 EMPTY_VERIFY="$(printf '""\n' | base64)"
 
-tool() {
-  if [ -n "${CHART_SIGNING_TOOLS:-}" ]; then "$CHART_SIGNING_TOOLS/$1" "${@:2}"; else mise exec -- "$@"; fi
-}
+# Fixtures and archived trees run outside the checkout. Keep its pinned yq.
+yq="$(mise -C "$(dirname "$0")/../.." which yq)" || { echo "::error::pinned yq unavailable" >&2; exit 2; }
 failed=0
 err() { echo "::error file=$1::$2"; failed=1; }
 die() { echo "::error::$1" >&2; exit 2; }
@@ -47,7 +46,7 @@ sources() {
   local -a files=()
   while IFS= read -r path; do files+=("$path"); done < <(cd "$dir" && find kubernetes \( -name '*.yaml' -o -name '*.yml' \) -type f | sort)
   if [ "${#files[@]}" -gt 0 ]; then
-    (cd "$dir" && tool yq ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\" or (.kind == \"HelmRelease\" and .spec.chart.kind == \"OCIRepository\")) | [(\$path | sub(\"[[:cntrl:]]\"; \"?\")), ((.metadata.name // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.url // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.verify // \"\") | tojson | @base64), (\$docs | length), .kind, ([\$path, (.metadata.name // \"\"), (.spec.chart.spec.url // \"\"), (.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\")] | join(\"\") | test(\"[[:cntrl:]]\") | tostring)] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
+    (cd "$dir" && "$yq" ea -r "[. | {\"path\": filename, \"doc\": .}] | group_by(.path) | .[] as \$docs | \$docs[] | .path as \$path | .doc | select(.kind == \"OCIRepository\" or (.kind == \"HelmRelease\" and .spec.chart.kind == \"OCIRepository\")) | [(\$path | sub(\"[[:cntrl:]]\"; \"?\")), ((.metadata.name // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.url // \"\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\") | sub(\"[[:cntrl:]]\"; \"?\")), ((.spec.chart.spec.verify // \"\") | tojson | @base64), (\$docs | length), .kind, ([\$path, (.metadata.name // \"\"), (.spec.chart.spec.url // \"\"), (.spec.chart.metadata.annotations[\"$ANNOTATION_REASON\"] // \"-\")] | join(\"\") | test(\"[[:cntrl:]]\") | tostring)] | join(\"\t\")" "${files[@]}") || { rm -rf "$dir"; die "could not parse the manifests at '$ref'"; }
   fi
   rm -rf "$dir"
 }

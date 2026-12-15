@@ -102,14 +102,14 @@ for name in "${cases[@]}"; do
     # A case may name a head ref that does not exist, to test the ref check.
     [ -f "$case/head-ref" ] && head="$(cat "$case/head-ref")"
     set +e
-    (cd "$repo" && CHART_SIGNING_TOOLS="$here/bin" "$coverage" "$base" "$head" "$declared" > "$work/out" 2>&1); code=$?
+    (cd "$repo" && "$coverage" "$base" "$head" "$declared" > "$work/out" 2>&1); code=$?
     set -e
     sort "$work/out" > "$work/out.sorted"; sort "$case/expected.txt" > "$work/exp.sorted"
     diff_or_fail "$work/exp.sorted" "$work/out.sorted" output || ok=0
     [ "$code" = "$(cat "$case/expected.exit")" ] || { echo "  exit $code, expected $(cat "$case/expected.exit")"; ok=0; }
   elif [ -d "$case/tree" ]; then
     set +e
-    (cd "$case/tree" && CHART_SIGNING_TOOLS="$here/bin" "$inventory" --tsv > "$work/inventory.tsv" 2> "$work/stderr"); code=$?
+    (cd "$case/tree" && "$inventory" --tsv > "$work/inventory.tsv" 2> "$work/stderr"); code=$?
     set -e
     [ "$code" = 0 ] || { echo "  script exited $code:"; sed 's/^/    /' "$work/stderr"; ok=0; }
     diff_or_fail "$case/inventory.tsv" "$work/inventory.tsv" inventory.tsv || ok=0
