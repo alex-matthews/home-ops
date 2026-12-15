@@ -23,7 +23,7 @@ spec:
     web:
       config:
         authentication:
-          # Read-only: anyone who reaches the UI gets these rights. Admin
+          # This group has no rights, so the UI shows nothing. Access
           # returns with single sign-on.
           type: Anonymous
           anonymous:
