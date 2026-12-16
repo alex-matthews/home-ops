@@ -15,8 +15,18 @@ spec:
       reporting_enabled: "false"
     auth:
       disable_login_form: "false"
-    auth.anonymous:
+    auth.generic_oauth:
       enabled: "true"
+      name: Pocket ID
+      client_id: grafana
+      scopes: openid profile email groups
+      auth_url: https://id.${SECRET_DOMAIN}/authorize
+      token_url: https://id.${SECRET_DOMAIN}/api/oidc/token
+      api_url: https://id.${SECRET_DOMAIN}/api/oidc/userinfo
+      use_pkce: "true"
+      login_attribute_path: preferred_username
+      role_attribute_path: "contains(groups[*], 'admins') && 'Admin'"
+      role_attribute_strict: "true"
     log:
       mode: console
     metrics:
@@ -28,8 +38,10 @@ spec:
       preinstall_auto_update: "false"
     security:
       angular_support_enabled: "true"
+      cookie_secure: "true"
     server:
       enable_gzip: "true"
+      root_url: https://grafana.${SECRET_DOMAIN}
   deployment:
     spec:
       strategy:
@@ -44,6 +56,12 @@ spec:
                     secretKeyRef:
                       name: grafana-admin-password-secret
                       key: GF_SECURITY_ADMIN_PASSWORD
+                - name: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: grafana-oidc-credentials
+                      key: client-secret
+                      optional: true
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
