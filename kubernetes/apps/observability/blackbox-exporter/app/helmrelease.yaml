@@ -24,6 +24,17 @@ spec:
           timeout: 5s
           icmp:
             preferred_ip_protocol: ip4
+        # A page behind components/oidc must send visitors to Pocket ID
+        oidc_redirect:
+          prober: http
+          timeout: 5s
+          http:
+            preferred_ip_protocol: ip4
+            follow_redirects: false
+            valid_status_codes: [302]
+            fail_if_header_not_matches:
+              - header: Location
+                regexp: ^https://id\.[^/]+/authorize
         tcp_connect:
           prober: tcp
           timeout: 5s
@@ -43,4 +54,4 @@ spec:
             severity: critical
           annotations:
             summary: |-
-              The probe targeting {{ $labels.instance }} is currently having connectivity issues
+              {{ $labels.instance }} is failing its {{ $labels.job }} check

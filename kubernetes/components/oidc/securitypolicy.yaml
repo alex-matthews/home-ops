@@ -18,6 +18,8 @@ spec:
     clientID: ${APP}
     clientSecret:
       name: ${APP}-oidc-credentials
+    # How long a page can go unused before it needs a new sign-in
+    defaultRefreshTokenTTL: 24h
     logoutPath: /oauth2/logout
     postLogoutRedirect:
       disabled: true
