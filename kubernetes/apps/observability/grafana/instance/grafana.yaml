@@ -38,6 +38,7 @@ spec:
       preinstall_auto_update: "false"
     security:
       angular_support_enabled: "true"
+      cookie_secure: "true"
     server:
       enable_gzip: "true"
       root_url: https://grafana.${SECRET_DOMAIN}
