@@ -35,6 +35,7 @@ spec:
   postBuild:
     substitute:
       APP: vlogs
+      OIDC_PATH: /select/vmui/
       OIDC_TARGET: vlsingle-victoria-metrics
     substituteFrom:
       - kind: Secret

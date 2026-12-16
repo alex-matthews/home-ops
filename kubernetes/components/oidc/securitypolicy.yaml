@@ -18,6 +18,8 @@ spec:
     clientID: ${APP}
     clientSecret:
       name: ${APP}-oidc-credentials
+    # Lifetime of the browser's refresh-token cookie; each renewal restarts it
+    defaultRefreshTokenTTL: 24h
     logoutPath: /oauth2/logout
     postLogoutRedirect:
       disabled: true

@@ -8,7 +8,7 @@ spec:
   clientID: ${APP}
   callbackUrls:
     - https://${APP}.${SECRET_DOMAIN}/oauth2/callback
-  launchUrl: https://${APP}.${SECRET_DOMAIN}
+  launchUrl: https://${APP}.${SECRET_DOMAIN}${OIDC_PATH:=}
   allowedUserGroups:
     - name: admins
       namespace: security
