@@ -24,8 +24,8 @@ spec:
       bucket: kopiur
       endpoint: "${SECRET_KOPIUR_R2_ENDPOINT}"
       region: auto
-  # Connect-only: a rebuild must find the existing repository, never
-  # initialise an empty one behind a repointed or wiped backend.
+  # Connect-only: fail bootstrap rather than create a repository on an empty
+  # backend. This does not verify the pre-rebuild repository ID.
   create:
     enabled: false
   deletionProtection:
