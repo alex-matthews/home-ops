@@ -8,6 +8,7 @@ spec:
   clientID: grafana
   callbackUrls:
     - https://grafana.${SECRET_DOMAIN}/login/generic_oauth
+  launchUrl: https://grafana.${SECRET_DOMAIN}
   allowedUserGroups:
     - name: admins
       namespace: security
