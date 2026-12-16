@@ -34,7 +34,7 @@ spec:
             valid_status_codes: [302]
             fail_if_header_not_matches:
               - header: Location
-                regexp: ^https://id\.[^/]+/authorize
+                regexp: ^https://id\.[^/]+/authorize\?
         tcp_connect:
           prober: tcp
           timeout: 5s
