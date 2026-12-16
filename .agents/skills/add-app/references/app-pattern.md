@@ -73,16 +73,19 @@ An app's `ks.yaml` keeps atuin's key order; drop what does not apply:
 - `components` (kopiur): only with a Kopiur PVC. Check both repository
   `allowedNamespaces` and the namespace's Kopiur secrets component;
   a new namespace does not inherit these. Expanding access needs approval.
-- `postBuild.substitute.APP` is required by the Kopiur component; add
+- `components` (oidc): puts an app with no OIDC sign-in of its own behind
+  Pocket ID at the gateway; one that has its own follows [Grafana](../../../../kubernetes/apps/observability/grafana/instance/pocketidoidcclient.yaml).
+  Set `OIDC_TARGET` if the route is not named `APP`, then check the page signed
+  out: a policy whose route does not exist protects nothing.
+- `postBuild.substitute.APP` is required by both components; for Kopiur, add
   `PVC_CAPACITY` when the component default (5Gi) is wrong. It also sizes the
   app's kopia cache volumes, so keep it at 5Gi or more. `ceph-block` is
   thin-provisioned: the app and its movers consume space as they write.
 - `postBuild.substituteFrom: cluster-secrets`: needed for `${SECRET_DOMAIN}`
-  and other substituted values, and it only works in namespaces whose
-  `kustomization.yaml` includes the SOPS component (`../../components/sops`) —
-  check before copying, because without the component the referenced Secret
-  does not exist there and reconciliation fails. Drop the block if the app
-  substitutes nothing.
+  and other substituted values. The Secret resolves in the Kustomization's own
+  namespace, and reconciliation fails unless that namespace's
+  `kustomization.yaml` includes the SOPS component (`../../components/sops`).
+  Drop the block if the app substitutes nothing.
 - `sourceRef` is the `ExternalArtifact` of the directory below the namespace
   (`mcp` for every app under `ai/mcp`); a duplicate name stops every app.
 - `targetNamespace` matches the namespace directory.
@@ -124,10 +127,7 @@ An app-template `helmrelease.yaml` keeps these invariants:
 ## Secrets and substitution
 
 Follow the [secret-selection
-policy](../../../../docs/policy/decisions.md#secrets-and-substitution). For
-substitution, include the namespace SOPS component and opt the app into
-`postBuild.substituteFrom`; its references resolve in that Kustomization's
-namespace.
+policy](../../../../docs/policy/decisions.md#secrets-and-substitution).
 
 ## Persistent state and migrations
 

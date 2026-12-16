@@ -28,6 +28,13 @@ kube-state-metrics:
         verbs:
           - list
           - watch
+      - apiGroups:
+          - gateway.envoyproxy.io
+        resources:
+          - securitypolicies
+        verbs:
+          - list
+          - watch
   customResourceState:
     enabled: true
     config:
@@ -398,3 +405,40 @@ kube-state-metrics:
                     - conditions
                     - "[type=Ready]"
                     - status
+          - groupVersionKind:
+              group: gateway.envoyproxy.io
+              version: v1alpha1
+              kind: SecurityPolicy
+            metricNamePrefix: envoy_securitypolicy
+            labelsFromPath:
+              name:
+                - metadata
+                - name
+              exported_namespace:
+                - metadata
+                - namespace
+            metrics:
+              - name: created
+                help: When the SecurityPolicy was created, one series per policy.
+                each:
+                  type: Gauge
+                  gauge:
+                    path:
+                      - metadata
+                      - creationTimestamp
+              - name: ancestor_accepted
+                help: Whether a Gateway accepted the SecurityPolicy; no series if it attached to nothing.
+                each:
+                  type: Gauge
+                  gauge:
+                    path:
+                      - status
+                      - ancestors
+                    labelsFromPath:
+                      ancestor_name:
+                        - ancestorRef
+                        - name
+                    valueFrom:
+                      - conditions
+                      - "[type=Accepted]"
+                      - status

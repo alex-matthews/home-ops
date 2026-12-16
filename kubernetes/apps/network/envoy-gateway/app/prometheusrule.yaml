@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: envoy-gateway
+spec:
+  groups:
+    - name: envoy-gateway.rules
+      rules:
+        # Envoy Gateway reports nothing for a policy whose route does not exist
+        - alert: EnvoySecurityPolicyNotApplied
+          expr: |
+            (
+              max by (exported_namespace, name) (envoy_securitypolicy_created)
+              unless on (exported_namespace, name)
+              envoy_securitypolicy_ancestor_accepted
+            )
+            or
+            max by (exported_namespace, name) (envoy_securitypolicy_ancestor_accepted == 0)
+          for: 1h
+          annotations:
+            summary: >-
+              SecurityPolicy {{ $labels.exported_namespace }}/{{ $labels.name }}
+              has protected no route for over an hour
+          labels:
+            severity: warning
