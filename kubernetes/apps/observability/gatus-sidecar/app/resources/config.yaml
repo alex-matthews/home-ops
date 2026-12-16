@@ -28,6 +28,16 @@ endpoints:
     conditions:
       - "[CONNECTED] == true"
 
+  - name: pocket-id
+    group: services
+    url: https://id.${SECRET_DOMAIN}/healthz
+    interval: 1m
+    conditions:
+      - "[STATUS] == 204"
+    ui:
+      hide-hostname: true
+      hide-url: true
+
 metrics: true
 
 storage:
