@@ -5,3 +5,18 @@ kind: Component
 resources:
   - ./restore.yaml
   - ./pvc.yaml
+# Skip the first install's workload wait so slow PVC population cannot
+# time out that install and send it into upgrade remediation without a
+# rollback target. Upgrade waiting and remediation are unchanged.
+patches:
+  - patch: |-
+      apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: _
+      spec:
+        install:
+          disableWait: true
+    target:
+      group: helm.toolkit.fluxcd.io
+      kind: HelmRelease
