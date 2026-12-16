@@ -24,8 +24,10 @@ spec:
       bucket: kopiur
       endpoint: "${SECRET_KOPIUR_R2_ENDPOINT}"
       region: auto
+  # Connect-only: fail bootstrap rather than create a repository on an empty
+  # backend. This does not verify the pre-rebuild repository ID.
   create:
-    enabled: true
+    enabled: false
   deletionProtection:
     threshold: 10
   encryption:
