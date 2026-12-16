@@ -39,3 +39,25 @@ spec:
     kind: ExternalArtifact
     name: flux-operator
   targetNamespace: flux-system
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-operator-oidc
+spec:
+  dependsOn:
+    - name: pocket-id
+      namespace: security
+  interval: 1h
+  path: ./kubernetes/apps/flux-system/flux-operator/oidc
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: flux-operator
+  targetNamespace: flux-system
+  wait: true

@@ -95,6 +95,10 @@ releases:
 
   - name: flux-operator
     namespace: flux-system
+    # The UI needs an address only Flux can substitute; it starts once Flux takes over
+    set:
+      - name: web.enabled
+        value: false
     needs:
       - external-secrets/onepassword-connect
 
