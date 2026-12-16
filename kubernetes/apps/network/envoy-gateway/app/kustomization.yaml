@@ -8,4 +8,5 @@ resources:
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   - ./podmonitor.yaml
+  - ./prometheusrule.yaml
   - ./servicemonitor.yaml
