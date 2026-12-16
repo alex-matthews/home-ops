@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketiduser_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDUser
+metadata:
+  name: owner
+spec:
+  userID: 849e1a88-4fed-47af-bea2-cc046fd95bf1
+  admin: true
+  userInfoSecretRef:
+    name: pocket-id-owner-secret
