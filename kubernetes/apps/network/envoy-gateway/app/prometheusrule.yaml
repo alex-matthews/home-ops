@@ -17,7 +17,7 @@ spec:
               envoy_securitypolicy_ancestor_accepted
             )
             or
-            max by (exported_namespace, name) (envoy_securitypolicy_ancestor_accepted == 0)
+            max by (exported_namespace, name) (envoy_securitypolicy_ancestor_accepted) == 0
           for: 1h
           annotations:
             summary: >-

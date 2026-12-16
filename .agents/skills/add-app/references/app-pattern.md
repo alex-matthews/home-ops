@@ -75,8 +75,8 @@ An app's `ks.yaml` keeps atuin's key order; drop what does not apply:
   a new namespace does not inherit these. Expanding access needs approval.
 - `components` (oidc): puts an app with no OIDC sign-in of its own behind
   Pocket ID at the gateway; one that has its own follows [Grafana](../../../../kubernetes/apps/observability/grafana/instance/pocketidoidcclient.yaml).
-  Set `OIDC_TARGET` if the route is not named `APP`, then check the page signed
-  out: a policy whose route does not exist protects nothing.
+  `APP` must be the page's hostname label; set `OIDC_TARGET` if its route has
+  another name. Check it signed out: a policy without a route protects nothing.
 - `postBuild.substitute.APP` is required by both components; for Kopiur, add
   `PVC_CAPACITY` when the component default (5Gi) is wrong. It also sizes the
   app's kopia cache volumes, so keep it at 5Gi or more. `ceph-block` is
