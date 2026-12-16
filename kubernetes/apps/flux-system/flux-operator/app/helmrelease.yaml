@@ -17,18 +17,30 @@ spec:
           - issuer: "^https://token\\.actions\\.githubusercontent\\.com$"
             subject: "^https://github\\.com/controlplaneio-fluxcd/charts/\\.github/workflows/release\\.yml@refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$"
   interval: 1h
+  valuesFrom:
+    - kind: Secret
+      name: flux-operator-oidc-credentials
+      valuesKey: client-secret
+      targetPath: web.config.authentication.oauth2.clientSecret
+      optional: true
   values:
     serviceMonitor:
       create: true
     web:
       config:
+        baseURL: https://flux-operator.${SECRET_DOMAIN}
         authentication:
-          # This group can read no resources; the cluster overview still
-          # shows. Access returns with single sign-on.
-          type: Anonymous
-          anonymous:
-            username: flux
-            groups:
-              - flux-readonly
+          type: OAuth2
+          sessionDuration: 24h
+          oauth2:
+            provider: OIDC
+            issuerURL: https://id.${SECRET_DOMAIN}
+            clientID: flux-operator
+            clientSecret: set-by-valuesFrom
+            # Without offline_access, this sign-in ends with the Pocket ID session
+            scopes: [openid, profile, email, groups]
+            impersonation:
+              username: "'pocket-id:' + claims.sub"
+              groups: "claims.groups.map(g, 'pocket-id:' + g)"
       networkPolicy:
         create: false
