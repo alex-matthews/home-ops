@@ -35,6 +35,7 @@ endpoints:
     conditions:
       - "[STATUS] == 204"
     ui:
+      hide-errors: true
       hide-hostname: true
       hide-url: true
 
