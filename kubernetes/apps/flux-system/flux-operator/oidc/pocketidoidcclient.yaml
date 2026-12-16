@@ -8,6 +8,7 @@ spec:
   clientID: flux-operator
   callbackUrls:
     - https://flux-operator.${SECRET_DOMAIN}/oauth2/callback
+  launchUrl: https://flux-operator.${SECRET_DOMAIN}
   allowedUserGroups:
     - name: admins
       namespace: security
