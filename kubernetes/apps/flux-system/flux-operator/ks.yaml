@@ -49,6 +49,10 @@ spec:
   dependsOn:
     - name: pocket-id
       namespace: security
+  healthCheckExprs:
+    - apiVersion: pocketid.internal/v1alpha1
+      kind: PocketIDOIDCClient
+      current: has(status.conditions) && status.conditions.exists(e, e.type == 'Ready' && e.status == 'True' && e.observedGeneration == metadata.generation)
   interval: 1h
   path: ./kubernetes/apps/flux-system/flux-operator/oidc
   postBuild:
