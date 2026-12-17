@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: autobrr
+spec:
+  clientID: autobrr
+  callbackUrls:
+    - https://autobrr.${SECRET_DOMAIN}/api/auth/oidc/callback
+  launchUrl: https://autobrr.${SECRET_DOMAIN}
+  allowedUserGroups:
+    - name: admins
+      namespace: security
+  pkceEnabled: true
+  deviceCodeEnabled: false
+  secret:
+    keys:
+      clientSecret: client-secret
