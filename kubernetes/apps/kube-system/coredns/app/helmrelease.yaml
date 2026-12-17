@@ -18,6 +18,8 @@ spec:
             subject: "^https://github\\.com/coredns/helm/\\.github/workflows/release\\.yaml@refs/heads/master$"
   interval: 1h
   values:
+    image:
+      repository: mirror.gcr.io/coredns/coredns
     replicaCount: 2
     # The PDB protects the last Ready replica during drains. Anti-affinity
     # keeps replicas on separate nodes, so a surge pod needs a third
