@@ -30,11 +30,22 @@ spec:
             env:
               SONARR__APP__INSTANCENAME: Sonarr
               SONARR__APP__THEME: dark
-              SONARR__AUTH__METHOD: External
+              SONARR__AUTH__METHOD: Oidc
+              SONARR__AUTH__OIDCAUTHORITY: https://id.${SECRET_DOMAIN}
+              SONARR__AUTH__OIDCCLIENTID: sonarr
+              SONARR__AUTH__OIDCCLIENTSECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: sonarr-oidc-credentials
+                    key: client-secret
+              # The only account let in: userID in pocketiduser.yaml
+              SONARR__AUTH__OIDCUSERIDENTIFIER: 849e1a88-4fed-47af-bea2-cc046fd95bf1
               SONARR__AUTH__REQUIRED: Enabled
               SONARR__LOG__DBENABLED: "False"
               SONARR__LOG__LEVEL: info
               SONARR__SERVER__PORT: &port 80
+              # Trust the gateway's headers, or the callback is built with http
+              SONARR__SERVER__TRUSTEDNETWORKS: 10.69.0.0/16
               SONARR__UPDATE__BRANCH: develop
               TZ: Pacific/Auckland
             envFrom:
