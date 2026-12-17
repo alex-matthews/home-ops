@@ -25,8 +25,14 @@ spec:
       webUrl: https://{{ .Release.Name }}.${SECRET_DOMAIN}
       badgeUrl: https://{{ .Release.Name }}-webhook.${SECRET_DOMAIN}
       auth:
-        admin:
-          password: { env: KRITIKA_AUTH_ADMIN_PASSWORD }
+        oidc:
+          name: Pocket ID
+          issuer: https://id.${SECRET_DOMAIN}
+          clientId: kritika
+          clientSecret: { env: KRITIKA_OIDC_CLIENT_SECRET }
+          scopes: [openid, profile, email, groups]
+          rolesClaim: groups
+          roleMappingExpr: '"admins" in roles ? "admin" : ""'
       review:
         model: plan/~sol-latest
         fallback: openrouter/~openai/gpt-sol-latest
@@ -75,8 +81,13 @@ spec:
         existingSecret: kritika-postgres-runtime
       owner:
         existingSecret: kritika-postgres-app
-    # CNPG's owner URI has no query parameters; pgx takes these as defaults.
     env:
+      KRITIKA_OIDC_CLIENT_SECRET:
+        valueFrom:
+          secretKeyRef:
+            name: kritika-oidc-credentials
+            key: client-secret
+      # CNPG's owner URI has no query parameters; pgx takes these as defaults.
       PGSSLMODE: require
       PGCONNECT_TIMEOUT: "10"
     gatewayCache:
@@ -115,6 +126,17 @@ spec:
     networkPolicy:
       # Pinned: auto picks cilium live but the plain flavour in offline renders.
       type: cilium
+      # Pocket ID through the gateway: Cilium checks the proxy pod's port, not 443.
+      extraEgress:
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: network
+              podSelector:
+                matchLabels:
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+          ports:
+            - port: 10443
       postgres:
         podSelector:
           cnpg.io/cluster: kritika-postgres
