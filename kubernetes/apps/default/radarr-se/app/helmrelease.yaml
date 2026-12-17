@@ -30,11 +30,22 @@ spec:
             env:
               RADARR__APP__INSTANCENAME: Radarr SE
               RADARR__APP__THEME: dark
-              RADARR__AUTH__METHOD: External
+              RADARR__AUTH__METHOD: Oidc
+              RADARR__AUTH__OIDCAUTHORITY: https://id.${SECRET_DOMAIN}
+              RADARR__AUTH__OIDCCLIENTID: radarr-se
+              RADARR__AUTH__OIDCCLIENTSECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: radarr-se-oidc-credentials
+                    key: client-secret
+              # The only account let in: userID in pocketiduser.yaml
+              RADARR__AUTH__OIDCUSERIDENTIFIER: 849e1a88-4fed-47af-bea2-cc046fd95bf1
               RADARR__AUTH__REQUIRED: Enabled
               RADARR__LOG__DBENABLED: "False"
               RADARR__LOG__LEVEL: info
               RADARR__SERVER__PORT: &port 80
+              # Trust the gateway's headers, or the callback is built with http
+              RADARR__SERVER__TRUSTEDNETWORKS: 10.69.0.0/16
               RADARR__UPDATE__BRANCH: develop
               TZ: Pacific/Auckland
             envFrom:
