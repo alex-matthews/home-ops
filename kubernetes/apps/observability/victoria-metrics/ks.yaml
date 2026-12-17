@@ -64,6 +64,7 @@ spec:
   postBuild:
     substitute:
       APP: prometheus
+      OIDC_NAME: vmetrics
       OIDC_PATH: /vmui/
       OIDC_TARGET: vmsingle-victoria-metrics
     substituteFrom:

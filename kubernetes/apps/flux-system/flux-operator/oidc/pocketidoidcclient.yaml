@@ -5,6 +5,7 @@ kind: PocketIDOIDCClient
 metadata:
   name: flux-operator
 spec:
+  name: flux
   clientID: flux-operator
   callbackUrls:
     - https://flux-operator.${SECRET_DOMAIN}/oauth2/callback

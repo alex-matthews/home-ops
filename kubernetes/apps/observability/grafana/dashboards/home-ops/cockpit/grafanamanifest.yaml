@@ -1322,7 +1322,7 @@ spec:
           type: link
           icon: external link
           tooltip: ""
-          url: https://vlogs.${SECRET_DOMAIN}
+          url: https://vlogs.${SECRET_DOMAIN}/select/vmui/
           tags: []
           asDropdown: false
           targetBlank: true

@@ -20,6 +20,8 @@ spec:
         key: ENCRYPTION_KEY
   fileBackend: database
   uiConfigDisabled: true
+  ui:
+    homePageUrl: /settings/apps
   userManagement:
     allowUserSignups: disabled
     allowOwnAccountEdit: false
