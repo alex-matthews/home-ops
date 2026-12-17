@@ -21,6 +21,65 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: victoria-metrics-oidc-alertmanager
+spec:
+  dependsOn:
+    - name: pocket-id
+      namespace: security
+  healthCheckExprs:
+    - apiVersion: pocketid.internal/v1alpha1
+      kind: PocketIDOIDCClient
+      current: has(status.conditions) && status.conditions.exists(e, e.type == 'Ready' && e.status == 'True' && e.observedGeneration == metadata.generation)
+  interval: 1h
+  path: ./kubernetes/apps/observability/victoria-metrics/oidc
+  postBuild:
+    substitute:
+      APP: alertmanager
+      OIDC_TARGET: vmalertmanager-victoria-metrics
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: victoria-metrics
+  targetNamespace: observability
+  wait: true
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: victoria-metrics-oidc-prometheus
+spec:
+  dependsOn:
+    - name: pocket-id
+      namespace: security
+  healthCheckExprs:
+    - apiVersion: pocketid.internal/v1alpha1
+      kind: PocketIDOIDCClient
+      current: has(status.conditions) && status.conditions.exists(e, e.type == 'Ready' && e.status == 'True' && e.observedGeneration == metadata.generation)
+  interval: 1h
+  path: ./kubernetes/apps/observability/victoria-metrics/oidc
+  postBuild:
+    substitute:
+      APP: prometheus
+      OIDC_PATH: /vmui/
+      OIDC_TARGET: vmsingle-victoria-metrics
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: victoria-metrics
+  targetNamespace: observability
+  wait: true
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: victoria-metrics-oidc-vlogs
 spec:
   dependsOn:
