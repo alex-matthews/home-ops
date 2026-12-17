@@ -5,6 +5,7 @@ kind: PocketIDOIDCClient
 metadata:
   name: ${APP}
 spec:
+  name: ${OIDC_NAME:=${APP}}
   clientID: ${APP}
   callbackUrls:
     - https://${APP}.${SECRET_DOMAIN}/oauth2/callback
