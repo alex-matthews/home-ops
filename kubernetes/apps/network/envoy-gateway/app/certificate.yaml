@@ -17,5 +17,3 @@ spec:
     size: 384
     rotationPolicy: Always
   secretName: "${SECRET_DOMAIN/./-}-tls"
-  usages:
-    - digital signature
