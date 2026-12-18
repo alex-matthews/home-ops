@@ -181,6 +181,27 @@ namespace) is stored under `LITELLM_API_KEY`, and apps read it with `env` +
 Secret. Only Git creates either; RBAC already limits creating them to cluster
 administrators and the operators.
 
+## Pod Security
+
+Decided 2026-12-18.
+
+The API server enforces Pod Security `baseline` in every namespace by
+default, and warns and audits at `restricted`. The default is the
+`PodSecurity` admission document in the
+[control-plane Talos config](../../talos/controlplane.yaml.j2), so it also
+covers new namespaces and `flux-system`.
+
+A namespace states only an exception, in its `namespace.yaml` labels:
+`privileged` where its pods need host access, and `restricted` where it should
+be stricter. `kube-system` is exempt in the Talos document instead, because a
+rebuild installs Cilium there before Flux can label anything. A new app whose
+pods need host access adds its namespace's `privileged` label in the same PR.
+
+Rejected: labels on every namespace, which leave new namespaces and
+`flux-system` unchecked; and a MutatingAdmissionPolicy that adds the labels,
+which is CEL to maintain, blocks every namespace write if it breaks, and
+misses namespaces created before Flux installs it.
+
 ## Data protection
 
 Decided 2026-07-20, amended 2026-12-12.

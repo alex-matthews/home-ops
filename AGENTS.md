@@ -37,6 +37,7 @@ relevant pointers and combine routes for validation and safety.
 | Review a chart or operator upgrade that may carry CRDs               | [crd-upgrades](docs/policy/decisions.md#crd-upgrades)                      |
 | Add or change a dependsOn edge                                       | [ordering](docs/policy/decisions.md#reconciliation-ordering)               |
 | Choose External Secrets or SOPS                                      | [secrets](docs/policy/decisions.md#secrets-and-substitution)               |
+| Set Pod Security for a namespace                                     | [pod-security](docs/policy/decisions.md#pod-security)                      |
 | Backup repositories; what stays unprotected by decision              | [data-protection](docs/policy/decisions.md#data-protection)                |
 | Admit a PostgreSQL consumer; database placement                      | [postgresql](docs/policy/decisions.md#postgresql)                          |
 | Add workbench clients, tools or automation                           | [workbench-policy](docs/policy/decisions.md#workbench-and-automation)      |
