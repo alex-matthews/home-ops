@@ -188,17 +188,14 @@ Decided 2026-12-18.
 The API server enforces Pod Security `baseline` in every namespace by
 default, and warns and audits at `restricted`. The default is the
 `PodSecurity` admission document in the
-[control-plane Talos config](../../talos/controlplane.yaml.j2), so it covers
-new namespaces and `flux-system`, which Flux Operator owns and Flux's own
-apply skips. It changes only through a Talos apply, one control-plane node at
-a time.
+[control-plane Talos config](../../talos/controlplane.yaml.j2), so it also
+covers new namespaces and `flux-system`.
 
 A namespace states only an exception, in its `namespace.yaml` labels:
-`privileged` where its pods need host access (`observability`, `rook-ceph`,
-`openebs-system`), and `restricted` where it should be stricter (`kritika`).
-`kube-system` is exempt in the Talos document instead, because a rebuild
-installs Cilium there before Flux can label anything. A new app whose pods
-need host access adds its namespace's `privileged` label in the same PR.
+`privileged` where its pods need host access, and `restricted` where it should
+be stricter. `kube-system` is exempt in the Talos document instead, because a
+rebuild installs Cilium there before Flux can label anything. A new app whose
+pods need host access adds its namespace's `privileged` label in the same PR.
 
 Rejected: labels on every namespace, which leave new namespaces and
 `flux-system` unchecked; and a MutatingAdmissionPolicy that adds the labels,
