@@ -24,8 +24,8 @@ description = "Debug a node"
 extends = "node"
 interactive = true
 run = '''
-trap 'kubectl delete pod -n default -l app.kubernetes.io/managed-by=kubectl-debug --field-selector "spec.nodeName=$usage_node" --ignore-not-found --wait=false' EXIT
-kubectl debug "node/$usage_node" -n default -it --image=mirror.gcr.io/alpine:latest --profile=sysadmin
+trap 'kubectl delete pod -n kube-system -l app.kubernetes.io/managed-by=kubectl-debug --field-selector "spec.nodeName=$usage_node" --ignore-not-found --wait=false' EXIT
+kubectl debug "node/$usage_node" -n kube-system -it --image=mirror.gcr.io/alpine:latest --profile=sysadmin
 '''
 
 [tasks.delete-ks]

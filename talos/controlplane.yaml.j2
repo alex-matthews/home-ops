@@ -42,6 +42,26 @@ extraArgs:
 image: registry.k8s.io/kube-apiserver:v1.37.4
 ---
 apiVersion: v1alpha1
+kind: KubeAdmissionControlConfig
+name: PodSecurity
+# Every namespace enforces baseline unless its labels say otherwise:
+# privileged where pods need the host, restricted for kritika. kube-system is
+# exempt because a rebuild installs Cilium there before Flux labels anything.
+configuration:
+  apiVersion: pod-security.admission.config.k8s.io/v1
+  kind: PodSecurityConfiguration
+  defaults:
+    enforce: baseline
+    enforce-version: latest
+    audit: restricted
+    audit-version: latest
+    warn: restricted
+    warn-version: latest
+  exemptions:
+    namespaces:
+      - kube-system
+---
+apiVersion: v1alpha1
 kind: KubeAggregatorCAConfig
 issuingCA:
   cert: !!binary {{ certs.k8saggregator.crt }}
