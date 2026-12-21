@@ -105,13 +105,13 @@ spec:
         node-exporter:
           url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/40d2b5f2c6a308411dd014636640018e1a45288a/manifests/nodeExporter-prometheusRule.yaml
         vmhealth:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/61a1b431e4d2ba1339ccad18d1c12825cada51a1/deployment/docker/rules/alerts-health.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/23dfa5664490cbd3ae2d62af917f91a74a06c75f/deployment/docker/rules/alerts-health.yml
         vmagent:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/61a1b431e4d2ba1339ccad18d1c12825cada51a1/deployment/docker/rules/alerts-vmagent.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/23dfa5664490cbd3ae2d62af917f91a74a06c75f/deployment/docker/rules/alerts-vmagent.yml
         vmalert:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/61a1b431e4d2ba1339ccad18d1c12825cada51a1/deployment/docker/rules/alerts-vmalert.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/23dfa5664490cbd3ae2d62af917f91a74a06c75f/deployment/docker/rules/alerts-vmalert.yml
         vmsingle:
-          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/61a1b431e4d2ba1339ccad18d1c12825cada51a1/deployment/docker/rules/alerts-single-node.yml
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/23dfa5664490cbd3ae2d62af917f91a74a06c75f/deployment/docker/rules/alerts-single-node.yml
         vmoperator:
           url: https://raw.githubusercontent.com/VictoriaMetrics/operator/91b25e7b80b0e01c40c7558aafce1bc9cfb5719d/config/alerting/vmoperator-rules.yaml
         vlhealth:
