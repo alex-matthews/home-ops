@@ -21,6 +21,4 @@ spec:
         reloader.stakater.com/auto: "true"
       api:
         httpPort: 80
-        serviceMonitor:
-          enabled: true
       credentialsName: onepassword-connect-credentials-secret
