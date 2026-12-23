@@ -53,3 +53,5 @@ spec:
       enabled: true
     podAnnotations:
       secret.reloader.stakater.com/reload: *secret
+    podLabels:
+      egress.netpol.home.arpa/lan: allow

@@ -53,6 +53,32 @@ spec:
       enabled: true
       # More flow history for the relay and UI (onedr0p #12244)
       eventBufferCapacity: "65535"
+      # Policy drops only, to the agent's stdout, where vlagent collects them.
+      # Drops alike in every listed field become one line per interval.
+      export:
+        static:
+          enabled: true
+          filePath: stdout
+          allowList:
+            # Type 1 is a drop; the policy verdict for the same packet is type 5
+            - '{"event_type":[{"type":1}],"drop_reason_desc":["POLICY_DENIED","POLICY_DENY"]}'
+          fieldAggregate:
+            - source.namespace
+            - source.pod_name
+            - source.identity
+            - destination.namespace
+            - destination.pod_name
+            - destination.identity
+            - IP.source
+            - IP.destination
+            - l4.TCP.destination_port
+            - l4.UDP.destination_port
+            - l4.ICMPv4.type
+            - traffic_direction
+            - verdict
+            - drop_reason_desc
+            - node_name
+          aggregationInterval: 30s
       metrics:
         dashboards:
           enabled: true

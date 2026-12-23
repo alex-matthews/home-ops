@@ -33,6 +33,8 @@ spec:
     envFrom:
       - secretRef:
           name: snmp-exporter-secret
+    podLabels:
+      egress.netpol.home.arpa/lan: allow
     serviceMonitor:
       enabled: true
       params:
