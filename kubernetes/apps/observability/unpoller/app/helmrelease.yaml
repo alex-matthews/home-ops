@@ -70,6 +70,8 @@ spec:
               limits:
                 memory: 128Mi
     defaultPodOptions:
+      labels:
+        egress.netpol.home.arpa/lan: allow
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

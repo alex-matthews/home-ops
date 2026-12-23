@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cilium
+spec:
+  groups:
+    - name: cilium.rules
+      rules:
+        # No policy allows the traffic. Drops in three of the last six
+        # 5-minute windows, so a burst during a restart stays quiet; ICMP is
+        # left out because error replies are dropped without harm.
+        - alert: CiliumPolicyDenied
+          annotations:
+            summary: >-
+              Cilium keeps dropping traffic that no policy allows, from
+              {{ $labels.source_namespace }}/{{ $labels.source }} to
+              {{ $labels.destination_namespace }}/{{ $labels.destination }}
+          expr: |
+            count_over_time((
+              sum by (source_namespace, source, destination_namespace, destination) (
+                increase(hubble_drop_total{reason="POLICY_DENIED", protocol!~"ICMP.*"}[5m])
+              ) > 0
+            )[30m:5m]) >= 3
+          labels:
+            severity: warning
+        # A deny rule matched. One drop is enough.
+        - alert: CiliumPolicyDeny
+          annotations:
+            summary: >-
+              A Cilium deny rule blocked
+              {{ $labels.source_namespace }}/{{ $labels.source }} from reaching
+              {{ $labels.destination_namespace }}/{{ $labels.destination }}
+          expr: |
+            sum by (source_namespace, source, destination_namespace, destination) (
+              increase(hubble_drop_total{reason="POLICY_DENY"}[15m])
+            ) > 0
+          labels:
+            severity: critical

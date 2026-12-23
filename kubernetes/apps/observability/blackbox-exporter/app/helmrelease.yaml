@@ -40,6 +40,9 @@ spec:
           timeout: 5s
           tcp:
             preferred_ip_protocol: ip4
+    pod:
+      labels:
+        egress.netpol.home.arpa/lan: allow
     serviceMonitor:
       enabled: true
       selfMonitor:
