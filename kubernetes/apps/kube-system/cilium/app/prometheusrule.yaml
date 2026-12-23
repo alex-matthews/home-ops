@@ -25,7 +25,8 @@ spec:
             )[30m:5m]) >= 3
           labels:
             severity: warning
-        # A deny rule matched. One drop is enough.
+        # A deny rule matched. One drop is enough. A new counter that starts at
+        # 10 or more and stays there reads as no rise under increase.
         - alert: CiliumPolicyDeny
           annotations:
             summary: >-
@@ -34,7 +35,7 @@ spec:
               {{ $labels.destination_namespace }}/{{ $labels.destination }}
           expr: |
             sum by (source_namespace, source, destination_namespace, destination) (
-              increase(hubble_drop_total{reason="POLICY_DENY"}[15m])
+              increase_pure(hubble_drop_total{reason="POLICY_DENY"}[15m])
             ) > 0
           labels:
             severity: critical

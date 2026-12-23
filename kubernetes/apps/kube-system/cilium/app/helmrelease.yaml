@@ -60,7 +60,8 @@ spec:
           enabled: true
           filePath: stdout
           allowList:
-            - '{"drop_reason_desc":["POLICY_DENIED","POLICY_DENY"]}'
+            # Type 1 is a drop; the policy verdict for the same packet is type 5
+            - '{"event_type":[{"type":1}],"drop_reason_desc":["POLICY_DENIED","POLICY_DENY"]}'
           fieldAggregate:
             - source.namespace
             - source.pod_name
