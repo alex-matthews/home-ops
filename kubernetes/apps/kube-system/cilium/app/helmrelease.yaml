@@ -53,8 +53,9 @@ spec:
       enabled: true
       # More flow history for the relay and UI (onedr0p #12244)
       eventBufferCapacity: "65535"
-      # Policy drops only, to the agent's stdout, where vlagent collects them.
-      # Drops alike in every listed field become one line per interval.
+      # Policy drops and pods' connections to private addresses outside the
+      # cluster, to the agent's stdout, where vlagent collects them.
+      # Flows alike in every listed field become one line per interval.
       export:
         static:
           enabled: true
@@ -62,6 +63,10 @@ spec:
           allowList:
             # Type 1 is a drop; the policy verdict for the same packet is type 5
             - '{"event_type":[{"type":1}],"drop_reason_desc":["POLICY_DENIED","POLICY_DENY"]}'
+            # Temporary: what a fence around the LAN would block. World leaves out
+            # pods and nodes, whose addresses are in these ranges too. Related
+            # is ICMP errors about others' connections, which policy lets by.
+            - '{"source_label":["k8s:io.kubernetes.pod.namespace"],"destination_label":["reserved:world"],"destination_ip":["10.0.0.0/8","172.16.0.0/12","192.168.0.0/16"],"reply":[false],"verdict":["FORWARDED"],"experimental":{"cel_expression":["_flow.trace_reason != TraceReason.RELATED"]}}'
           fieldAggregate:
             - source.namespace
             - source.pod_name
