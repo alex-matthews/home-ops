@@ -125,6 +125,9 @@ never move a Kustomization across namespaces to fix it.
 Direct custom resources can retry until the API appears. A failed Helm install
 or upgrade also retries without limit and never rolls back, under the
 [parent policy](../../kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml).
+Get every release Ready before reverting that policy: after about six failed
+upgrades a release's Flux status holds no version to roll back to, whatever
+Helm's own history shows, and it would stall.
 Check effective controller images and failure paths before changing an
 exception; chart pins alone do not establish controller versions. A manual
 retry/reset remains a live mutation requiring approval.
@@ -146,7 +149,7 @@ CRD chart, or an app to its own database, except these:
 
 | Edge                                               | Reason                                                                                                                                                 |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `plex`, `drm-exporter → intel-gpu-resource-driver` | Exception: unschedulable DRA consumers could exhaust Helm's former retry limit                                                                         |
+| `plex`, `drm-exporter → intel-gpu-resource-driver` | Kept until retested: unschedulable DRA consumers could exhaust Helm's former retry limit, which no longer applies                                      |
 | `kopiur-repositories → rook-ceph-cluster`          | Exception: a population deadline failure can become terminal for the claiming PVC UID ([#1983](https://github.com/alex-matthews/home-ops/issues/1983)) |
 
 ## CRD upgrades
