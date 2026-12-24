@@ -72,10 +72,10 @@ checkout, since the default read-only identities cannot bootstrap. It follows
 Flux then reconciles Kubernetes declarations; machine and external state keep
 their own owners. Verify machine changes through [affected-resource readback](../talos/README.md),
 not a generic sysctl check. Inspect conditions/events and missing dependencies
-or storage before proposing a retry. Failed Kustomization applies retry;
-Helm upgrade failures can exhaust the [remediation budget](../kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml).
-Correct the prerequisite first; resets require exact approval. Failed
-population follows [claim-specific diagnosis](../.agents/skills/restore-data/references/app-volumes.md#pvc-lifecycle),
+or storage before proposing a retry. Failed Kustomization applies and
+[Helm installs and upgrades](../kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml)
+retry without limit. Correct the prerequisite first; resets require exact
+approval. Failed population follows [claim-specific diagnosis](../.agents/skills/restore-data/references/app-volumes.md#pvc-lifecycle),
 never a blanket deletion or hand-population remedy. Stop on failed signature
 verification or other unexpected behaviour; do not bypass checks.
 

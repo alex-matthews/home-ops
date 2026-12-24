@@ -22,7 +22,7 @@ spec:
     # The PDB protects the last Ready replica during drains. Anti-affinity
     # keeps replicas on separate nodes, so a surge pod needs a third
     # schedulable control-plane node. Without one the upgrade stalls until
-    # Helm times out, then Flux rolls back and retries.
+    # Helm times out, then Flux retries it.
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1

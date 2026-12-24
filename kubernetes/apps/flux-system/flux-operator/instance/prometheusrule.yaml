@@ -29,9 +29,11 @@ spec:
           labels:
             severity: critical
 
+        # A retry moves Ready between False and Unknown. Dropping status labels
+        # keeps the timer running across those changes.
         - alert: HelmReleaseReconciliationFailure
           expr: |-
-            gotk_resource_info{customresource_kind="HelmRelease", ready!="True"} == 1
+            max by (exported_namespace, name) (gotk_resource_info{customresource_kind="HelmRelease", ready!="True"}) == 1
           for: 5m
           annotations:
             summary: >-
@@ -41,7 +43,7 @@ spec:
 
         - alert: KustomizationReconciliationFailure
           expr: |-
-            gotk_resource_info{customresource_kind="Kustomization", ready!="True"} == 1
+            max by (exported_namespace, name) (gotk_resource_info{customresource_kind="Kustomization", ready!="True"}) == 1
           for: 5m
           annotations:
             summary: >-
