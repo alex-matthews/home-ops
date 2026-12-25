@@ -129,8 +129,9 @@ When a chart version or a HelmRelease's values change, render the
 HelmRelease as `references/rendering.md` describes when `flate` is
 available. konflate's comment on the pull request compares both sides:
 account for every object it counts as added or removed, which
-`/api/prs/<number>/diff` on its host names. An image it shows going to `∅` may
-be a failed render rather than a removal (#2829).
+`/api/prs/<number>/diff` on its host names. kritika cannot reach that: there,
+find them in the chart's own changes, and say which you could not. An image it
+shows going to `∅` may be a failed render rather than a removal (#2829).
 
 ### Exposure here
 
