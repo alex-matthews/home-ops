@@ -166,6 +166,14 @@ content: |
     device_ownership_from_security_context = true
 ---
 apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+# Talos deletes any mirror it did not write, so Spegel can't add its own.
+# Cilium answers Spegel's NodePort on the loopback address.
+name: "*"
+endpoints:
+  - url: http://127.0.0.1:30020
+---
+apiVersion: v1alpha1
 kind: KubeClusterConfig
 clusterName: main
 # k8s.internal is manually maintained on the router.
