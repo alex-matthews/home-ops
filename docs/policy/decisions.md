@@ -101,31 +101,33 @@ the restored generation.
 
 ## Reconciliation ordering
 
-Decided 2026-09-04, amended 2026-12-06 and 2026-12-11.
+Decided 2026-09-04, amended 2026-12-06, 2026-12-11 and 2026-12-24.
 
 The [ordering decision](https://github.com/alex-matthews/home-ops/issues/1872)
 sets the rule: a Kustomization whose product is instances of an operator's
 API depends on the Kustomization that ships the operator (and an operator
 whose CRDs ship in a separate CRD chart depends on that chart); everything
 else gets no edge unless it meets the evidence-based exception, which requires
-demonstrated evidence of a stored-release Helm failure with bounded
-remediation. Runtime dependencies and incidental custom-resource use get no
-edge by default: availability edges block unrelated spec changes during an
-outage. Change an established edge only with new controller/incident
-evidence and a reason.
+demonstrated evidence of a failure that retries cannot clear. Runtime
+dependencies and incidental custom-resource use get no edge by default:
+availability edges block unrelated spec changes during an outage. Change an
+established edge only with new controller/incident evidence and a reason.
 
 An app also depends on its own `<app>-database` Kustomization from the [cnpg
 component](../../kubernetes/components/cnpg/kustomization.yaml), as onedr0p's
 apps do: that Kustomization creates the connection Secrets its pods need at
-startup. This is an ordering prerequisite, not a Helm remediation exception.
-While the database Kustomization is not Ready, the app's own changes wait too.
-An edge waits for the dependency's new revision only when both read one
-artifact, otherwise for Ready alone. Where order matters, stage the
-prerequisite first; never move a Kustomization across namespaces to fix it.
+startup. This is an ordering prerequisite, not an exception. While the
+database Kustomization is not Ready, the app's own changes wait too. An edge
+waits for the dependency's new revision only when both read one artifact,
+otherwise for Ready alone. Where order matters, stage the prerequisite first;
+never move a Kustomization across namespaces to fix it.
 
-Direct custom resources can retry until the API appears. A Helm exception must
-show failure after release history is recorded, exhausting the [parent
-remediation budget](../../kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml).
+Direct custom resources can retry until the API appears. A failed Helm install
+or upgrade also retries without limit and never rolls back, under the
+[parent policy](../../kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml).
+Get every release Ready before reverting that policy: Flux remembers only the
+last five attempts, so a release that has failed five times has no version to
+roll back to, whatever Helm's own history shows, and would stall.
 Check effective controller images and failure paths before changing an
 exception; chart pins alone do not establish controller versions. A manual
 retry/reset remains a live mutation requiring approval.
@@ -147,7 +149,7 @@ CRD chart, or an app to its own database, except these:
 
 | Edge                                               | Reason                                                                                                                                                 |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `plex`, `drm-exporter → intel-gpu-resource-driver` | Exception: unschedulable DRA consumers can exhaust the remediation budget                                                                              |
+| `plex`, `drm-exporter → intel-gpu-resource-driver` | Kept until retested: unschedulable DRA consumers could exhaust Helm's former retry limit, which no longer applies                                      |
 | `kopiur-repositories → rook-ceph-cluster`          | Exception: a population deadline failure can become terminal for the claiming PVC UID ([#1983](https://github.com/alex-matthews/home-ops/issues/1983)) |
 
 ## CRD upgrades

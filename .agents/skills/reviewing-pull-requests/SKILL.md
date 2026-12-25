@@ -139,7 +139,7 @@ anything here depends on it. Search `kubernetes/` for:
 - **a value, flag or CRD field**: the HelmRelease `values`, `valuesFrom`,
   `postRenderers`, kustomize patches, including those the parent
   Kustomization, set in the flux-instance HelmRelease, applies to every
-  HelmRelease (`RemediateOnFailure`, `crds: CreateReplace`), and the
+  HelmRelease (`RetryOnFailure`, `crds: CreateReplace`), and the
   custom resources other apps create from the dependency's CRDs
   (`apiVersion: <group>`).
 
@@ -185,9 +185,9 @@ down for that restart. Read a restart from the pod template's annotations
 in the render, not from whether the configuration's data changed: CoreDNS
 rolled on a `helm.sh/chart` label alone, through its `checksum/config`
 (#2457). Name a CRD, schema or data change that a revert does not undo.
-Flux rolls back a failed upgrade and retries it up to five times
-(the flux-instance HelmRelease's values). Flag an upgrade if the previous
-release cannot run against the migrated data.
+Flux retries a failed upgrade and never rolls it back; an object only that
+upgrade created, such as a route, can stay after a revert. Flag an upgrade
+if the previous release cannot run against the migrated data.
 The one check exercises the changed path, not pod readiness.
 
 The checked lines are at most ten, of 200 bytes each. Within them, cover
