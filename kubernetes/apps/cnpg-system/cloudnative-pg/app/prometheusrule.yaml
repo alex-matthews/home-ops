@@ -51,9 +51,11 @@ spec:
             summary: "Replica {{ $labels.pod }} is over 5 minutes behind the primary"
           labels:
             severity: warning
+        # pgvector is left out: its Database entry has no version, so existing
+        # databases keep their older definitions by design.
         - alert: PostgresExtensionBehindImage
           expr: |-
-            max by (namespace, datname, extname) (cnpg_pg_extensions_update_available) > 0
+            max by (namespace, datname, extname) (cnpg_pg_extensions_update_available{extname!="vector"}) > 0
           for: 1h
           annotations:
             summary: "Extension {{ $labels.extname }} in {{ $labels.namespace }}/{{ $labels.datname }} trails its image; move its Database version pin"
