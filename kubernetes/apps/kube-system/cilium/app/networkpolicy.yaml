@@ -1,0 +1,44 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumclusterwidenetworkpolicy_v2.json
+# Pods in the listed namespaces can't open connections to private addresses
+# outside the cluster. The label egress.netpol.home.arpa/lan exempts a pod,
+# whatever its value: `allow`, or `own-policy` if the pod has its own policy.
+# Every other connection stays as it was. A deny beats any allow, plain
+# NetworkPolicies included, so exemptions belong in the selector.
+#
+# Address ranges never match running pods or nodes, and Services are judged by
+# the pod behind them. NFS volumes are mounted by the node, so they aren't
+# affected.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-lan
+spec:
+  description: No connections to private addresses outside the cluster
+  endpointSelector:
+    matchExpressions:
+      - key: io.kubernetes.pod.namespace
+        operator: In
+        values:
+          - default
+      - key: egress.netpol.home.arpa/lan
+        operator: DoesNotExist
+      # Backup and restore jobs use Garage on the NAS
+      - key: app.kubernetes.io/managed-by
+        operator: NotIn
+        values:
+          - kopiur
+  # Without this, a policy with only denies would close all other egress
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  egressDeny:
+    - toCIDRSet:
+        - cidr: 10.0.0.0/8
+          # A pod's address counts as outside the cluster once the pod has gone,
+          # and clients can try it for a while after
+          except:
+            - 10.69.0.0/16 # pods
+            - 10.96.0.0/16 # Services
+        - cidr: 172.16.0.0/12
+        - cidr: 192.168.0.0/16

@@ -7,4 +7,5 @@ resources:
   - ./helmrelease.yaml
   - ./httproute.yaml
   - ./networking.yaml
+  - ./networkpolicy.yaml
   - ./prometheusrule.yaml
