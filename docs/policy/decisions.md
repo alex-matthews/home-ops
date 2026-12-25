@@ -125,9 +125,9 @@ never move a Kustomization across namespaces to fix it.
 Direct custom resources can retry until the API appears. A failed Helm install
 or upgrade also retries without limit and never rolls back, under the
 [parent policy](../../kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml).
-Get every release Ready before reverting that policy: after about six failed
-upgrades a release's Flux status holds no version to roll back to, whatever
-Helm's own history shows, and it would stall.
+Get every release Ready before reverting that policy: Flux remembers only the
+last five attempts, so a release that has failed five times has no version to
+roll back to, whatever Helm's own history shows, and would stall.
 Check effective controller images and failure paths before changing an
 exception; chart pins alone do not establish controller versions. A manual
 retry/reset remains a live mutation requiring approval.
