@@ -19,7 +19,8 @@ spec:
   interval: 1h
   upgrade:
     # Helm and Flux both own the init container this removes, so a server-side
-    # apply fails. Drop this line after one good upgrade.
+    # apply fails. Drop this line before a rebuild; without it, Flux keeps the
+    # last release's apply mode, and a rebuild starts server-side again.
     serverSideApply: disabled
   values:
     service:
