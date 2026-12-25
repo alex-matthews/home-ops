@@ -18,8 +18,8 @@ changes to `helm.sh/chart`, `checksum/` and version labels, which can restart
 pods: add `--strip-attr none` to see them. Never narrow a diff to `hr`, a
 release name or a namespace, and check an empty one against konflate's comment:
 as of flate 0.8.3 either can print nothing and exit 0 for a real change. When a
-full diff does, `flate test --path kubernetes/apps` names what flate skipped, on
-a `‒` line, and why.
+full diff does, run `flate test --path kubernetes/apps`: without a `✓` on its
+own row, the release did not render.
 
 Without history, as in kritika's checkout, build the release at the head:
 
@@ -31,7 +31,7 @@ flate build hr <name> -n <namespace> --path kubernetes/apps --disable-chart-dige
 failed input. For several releases, use `build all -n <namespace>`: it takes
 four times the memory, and for a namespace that does not exist prints nothing
 and exits 0. Its HelmReleases lack the parent patches, which only a build of
-the whole tree applies.
+the whole tree applies, if its root renders.
 
 If the checkout lacks Secret inputs, add `--allow-missing-kinds Secret`;
 `${VAR}` references may then stay unsubstituted.

@@ -68,9 +68,10 @@ documentation at the new tag: the release notes may not link it.
   (`gh pr list -R <repo> --search "#<n>" --state merged`): the PR says what
   changed and in what scope, where the issue and the note may not.
 - Release notes can omit security fixes, so read the project's advisories:
-  `gh api --paginate repos/<owner>/<repo>/security-advisories`. Name one
-  this update fixes, with any step it asks for, such as rotating a key. One
-  that still affects the new version is a finding.
+  `gh api --paginate repos/<owner>/<repo>/security-advisories`; an empty
+  list proves nothing. Name those this update fixes, worst first, with any step
+  they ask for, such as rotating a key. One that still affects the new version
+  is a finding.
 
 ### What breaks
 
@@ -127,8 +128,9 @@ puts `!` on a major update and on a minor one from 0.x.
 When a chart version or a HelmRelease's values change, render the
 HelmRelease as `references/rendering.md` describes when `flate` is
 available. konflate's comment on the pull request compares both sides:
-account for every object it counts as added or removed. An image it shows
-going to `∅` may be a failed render rather than a removal (#2829).
+account for every object it counts as added or removed, which
+`/api/prs/<number>/diff` on its host names. An image it shows going to `∅` may
+be a failed render rather than a removal (#2829).
 
 ### Exposure here
 
