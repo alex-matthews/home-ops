@@ -36,6 +36,7 @@ spec:
         enabled: false
       rbd:
         name: rook-ceph.rbd.csi.ceph.com
+        grpcTimeout: 150 # the operator's own default; the chart sets 30
         snapshotPolicy: volumeSnapshot
         controllerPlugin:
           replicas: 2
