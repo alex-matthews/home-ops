@@ -29,6 +29,19 @@ spec:
           labels:
             severity: critical
 
+        # A stalled controller leaves every object Ready on its last revision.
+        # Each of these runs at least hourly, commits or not. The wait before
+        # firing outlasts the hour a newly collected counter can stay flat.
+        - alert: FluxControllerStalled
+          expr: |-
+            sum by (controller) (increase(controller_runtime_reconcile_total{namespace="flux-system", controller=~"artifactgenerator|gitrepository|helmrelease|kustomization", result=~"requeue_after|success"}[75m])) < 1
+          for: 75m
+          annotations:
+            summary: >-
+              Flux's {{ $labels.controller }} controller has had no successful run for over two hours
+          labels:
+            severity: critical
+
         # A retry moves Ready between False and Unknown. Dropping status labels
         # keeps the timer running across those changes.
         - alert: HelmReleaseReconciliationFailure
