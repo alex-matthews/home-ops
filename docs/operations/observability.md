@@ -11,9 +11,9 @@ can fail with the cluster.
 
 Place a failure in one of three kinds before diagnosing it:
 
-- **A revision not applied.** A Flux Kustomization or HelmRelease is not
-  Ready at the expected revision, and Flux's alerts report it. Read its
-  conditions and events.
+- **A revision not applied.** A Kustomization or HelmRelease is not Ready, or
+  stays Ready on an old revision because the GitRepository or ArtifactGenerator
+  feeding it is stuck. Flux's alerts report both; read conditions and events.
 - **An unhealthy workload.** The objects applied, but pods crash, stay
   pending or fail probes. Read pod status, events and the firing alerts.
 - **A running app behaving wrongly.** Objects and pods are healthy. Use the

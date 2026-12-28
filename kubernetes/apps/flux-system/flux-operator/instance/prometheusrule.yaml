@@ -42,6 +42,18 @@ spec:
           labels:
             severity: critical
 
+        # source-watcher schedules a retry after a failed fetch, which the counter
+        # above takes for a good run, so its generator's Ready status is watched too.
+        - alert: ArtifactGeneratorReconciliationFailure
+          expr: |-
+            max by (exported_namespace, name) (flux_resource_info{kind="ArtifactGenerator", ready!="True"}) == 1
+          for: 15m
+          annotations:
+            summary: >-
+              ArtifactGenerator {{ $labels.name }} in {{ $labels.exported_namespace }} is not ready
+          labels:
+            severity: critical
+
         # A retry moves Ready between False and Unknown. Dropping status labels
         # keeps the timer running across those changes.
         - alert: HelmReleaseReconciliationFailure
