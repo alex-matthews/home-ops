@@ -35,8 +35,8 @@ git grep -l 'components/zeroscaler' -- 'kubernetes/apps/*/ks.yaml'
 ```
 
 Restore testing: the 2026-09-03 full rebuild restored the protected apps from
-the local repository. No protected app has an off-site restore test;
-PostgreSQL's R2 drills do not fill that gap.
+the local repository. The last off-site restore tests were before it, in July
+2026: Bazarr (#1601) and Plex (#1621). PostgreSQL's R2 drills are separate.
 
 Exceptions by decision: Hermes runtime state, on a plain claim with no backup;
 VictoriaMetrics and VictoriaLogs, with their own nightly policies to the local
