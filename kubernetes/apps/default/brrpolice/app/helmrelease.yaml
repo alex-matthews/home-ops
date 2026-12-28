@@ -19,6 +19,7 @@ spec:
     config:
       qbittorrent:
         base_url: http://qbittorrent.default.svc.cluster.local
+        ban_list_mode: exclusive
     extraEnv:
       - name: TZ
         value: Pacific/Auckland
