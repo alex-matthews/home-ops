@@ -11,13 +11,13 @@ can fail with the cluster.
 
 Place a failure in one of three kinds before diagnosing it:
 
-- **A revision not applied.** A Flux Kustomization or HelmRelease is not
-  Ready at the expected revision, and Flux's alerts report it. Read its
-  conditions and events.
+- **A revision not applied.** If a Kustomization or HelmRelease is not Ready,
+  read its conditions and events. If all are Ready on an old revision, compare
+  `GitRepository/flux-system` with the Git revision in the metadata of the app's
+  ExternalArtifact: if only Git has moved on, `ArtifactGenerator/apps` is stuck.
 - **An unhealthy workload.** The objects applied, but pods crash, stay
   pending or fail probes. Read pod status, events and the firing alerts.
-- **A running app behaving wrongly.** Objects and pods are healthy. Use the
-  app's logs and metrics.
+- **A running app behaving wrongly.** All is healthy; use its logs and metrics.
 
 The cockpit queries VictoriaMetrics' firing alerts without Alertmanager
 suppression. Check Alertmanager's alert status and the [declared
