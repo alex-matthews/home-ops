@@ -25,8 +25,9 @@ spec:
             )[30m:5m]) >= 3
           labels:
             severity: warning
-        # A deny rule matched. One drop is enough. A new counter that starts at
-        # 10 or more and stays there reads as no rise under increase.
+        # One drop is enough, except for Envoy's UDP. Envoy closes idle HTTP/3
+        # connections after Cilium has forgotten them, so a few drops are normal.
+        # increase_pure counts a new counter's first value; increase may not.
         - alert: CiliumPolicyDeny
           annotations:
             summary: >-
@@ -34,8 +35,12 @@ spec:
               {{ $labels.source_namespace }}/{{ $labels.source }} from reaching
               {{ $labels.destination_namespace }}/{{ $labels.destination }}
           expr: |
-            sum by (source_namespace, source, destination_namespace, destination) (
+            sum by (source_namespace, source, destination_namespace, destination, protocol) (
               increase_pure(hubble_drop_total{reason="POLICY_DENY"}[15m])
             ) > 0
+            unless
+            sum by (source_namespace, source, destination_namespace, destination, protocol) (
+              increase_pure(hubble_drop_total{reason="POLICY_DENY", source_namespace="network", source="envoy", protocol="UDP"}[15m])
+            ) < 10
           labels:
             severity: critical
