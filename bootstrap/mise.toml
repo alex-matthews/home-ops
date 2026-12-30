@@ -77,6 +77,32 @@ helmfile -f helmfile/apps.yaml sync --hide-notes ||
     mise run //:log fatal "Failed to sync helmfile" stage "$MISE_TASK_NAME"
 '''
 
+# Helm and Flux would otherwise both own these objects, so a setting a chart later
+# drops would stay. Before Flux starts, rename Helm's entry to Flux's; on a rerun,
+# also merge in the entry renamed before. Each patch is refused if an entry changed.
+# No `|| fatal` after the loop: it would hide a failure inside it.
+[tasks.owners]
+hide = true
+lock = "{{ vars.cluster_lock }}"
+run = '''
+mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
+helmfile -f helmfile/apps.yaml list --output json | jq -r '.[] | select(.name != "flux-instance") | "\(.namespace) \(.name)"' | while read -r ns release; do
+    helm get manifest -n "$ns" "$release" | ns="$ns" yq 'select(.kind) | .metadata.namespace = (.metadata.namespace // strenv(ns))' |
+        kubectl get -f - --show-managed-fields -o json | jq -c '
+            def entry($name): map(.manager == $name and .operation == "Apply") | index(true);
+            def union: reduce (.[] | paths(. == {})) as $p ({}; setpath($p - ["."] + ["."]; {}));
+            (.items // [.])[] | (.metadata.managedFields // []) as $all | ($all | entry("helm")) as $helm | ($all | entry("helm-controller")) as $flux
+            | if $helm then {apiVersion, kind, metadata: (.metadata | {name, namespace})}, ("/metadata/managedFields/" as $path
+                | [{op: "test", path: "\($path)\($helm)", value: $all[$helm]}, {op: "replace", path: "\($path)\($helm)/manager", value: "helm-controller"}]
+                + if $flux then [{op: "test", path: "\($path)\($flux)", value: $all[$flux]},
+                    {op: "replace", path: "\($path)\($helm)/fieldsV1", value: ([$all[$helm, $flux].fieldsV1] | union)}, {op: "remove", path: "\($path)\($flux)"}] else [] end)
+              elif $flux then empty else error("\(.kind)/\(.metadata.name) belongs to neither Helm nor Flux") end' |
+        while read -r object && read -r patch; do
+            kubectl patch --type=json -p "$patch" -f - <<<"$object"
+        done
+done
+'''
+
 # Wait until nodes register as Ready=False. They only become Ready=True once the CNI is healthy.
 [tasks.ready]
 hide = true
