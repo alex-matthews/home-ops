@@ -35,6 +35,17 @@
       ],
       datasourceTemplate: "docker",
     },
+    {
+      description: "Process Hugging Face model pins: a resolve URL carrying a repository commit. Proposes the new commit when main moves; the file's SHA-256 beside it stays a manual change, checked as models.txt describes",
+      customType: "regex",
+      managerFilePatterns: ["/(^|/)resources/models\\.txt$/"],
+      matchStrings: [
+        "https://huggingface\\.co/(?<depName>[^/\\s]+/[^/\\s]+)/resolve/(?<currentDigest>[a-f0-9]{40})/",
+      ],
+      currentValueTemplate: "main",
+      datasourceTemplate: "git-refs",
+      packageNameTemplate: "https://huggingface.co/{{{depName}}}",
+    },
   ],
   packageRules: [
     // Automerge
@@ -90,6 +101,14 @@
       matchUpdateTypes: ["minor", "patch"],
       automerge: true,
       minimumReleaseAge: "3 days",
+    },
+    {
+      description: "Keep model pins manual, whatever the rules above match: the new commit's weights need their hash checked against models.txt first",
+      matchDatasources: ["git-refs"],
+      automerge: false,
+      prBodyNotes: [
+        "Merge by hand. Compare the file's `oid sha256:` at the new commit (`curl -fsS https://huggingface.co/<repository>/raw/<commit>/<file>`) with the hash beside the URL in `models.txt`. If they differ, the weights changed: review them and update the hash in this pull request.",
+      ],
     },
     {
       description: "Review vchord digest updates manually because they restart database instances",
@@ -192,6 +211,12 @@
       commitMessageExtra: "({{{replace '^v' '' currentVersion}}} ➔ {{{replace '^v' '' newVersion}}})",
     },
     // Versions
+    {
+      description: "Follow llama.cpp's versioned server images (server-v1.2.3), not the rolling server-b<build> tags or the GPU variants",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/ggml-org/llama.cpp"],
+      versioning: "regex:^server-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+    },
     {
       description: "Each ClusterImageCatalog row is one PostgreSQL major",
       matchDatasources: ["docker"],
