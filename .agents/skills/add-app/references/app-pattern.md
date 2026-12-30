@@ -65,9 +65,9 @@ and declares `dependsOn` only where the [ordering
 rule](../../../../docs/policy/decisions.md#reconciliation-ordering) requires
 it, which is rare for ordinary apps.
 
-A pod can't open connections to private addresses outside the cluster, such as
-the router or the NAS, without the label `egress.netpol.home.arpa/lan: allow`
-([policy](../../../../kubernetes/apps/kube-system/cilium/app/networkpolicy.yaml)).
+A pod can reach the router, the NAS or another private address outside the
+cluster only with the label [`egress.netpol.home.arpa/lan`](../../../../kubernetes/apps/kube-system/cilium/app/networkpolicy.yaml):
+`own-policy` if its own network policy limits its egress, otherwise `allow`.
 NFS volumes don't need it.
 
 ## Flux Kustomization
