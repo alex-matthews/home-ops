@@ -36,7 +36,9 @@ spec:
               - |
                 while read -r sha file url || [ -n "$sha" ]; do
                   case "$sha" in "" | "#"*) continue ;; esac
-                  curl -fsSL --retry 5 --retry-delay 5 -o "/models/$file" "$url"
+                  # A stalled transfer counts as failed after 30 s, so it retries.
+                  curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+                    --retry 5 --retry-delay 5 -o "/models/$file" "$url"
                   got=$(sha256sum "/models/$file" | cut -d " " -f 1)
                   [ "$got" = "$sha" ] || { echo "$file: want $sha, got $got" >&2; exit 1; }
                 done < /config/models.txt
@@ -72,32 +74,35 @@ spec:
               - --no-ui
               - --metrics
             probes:
-              # The router answers /health before any model has loaded.
+              # All three ask the reranker's child, which the request loads if
+              # it is not running: ready means the reranker serves, and a hung
+              # child restarts the pod. The router's own /health answers before
+              # any model has loaded. The child answers this during a rerank.
               liveness:
                 enabled: true
                 custom: true
                 spec:
-                  httpGet:
-                    path: /health
+                  httpGet: &probe
+                    path: /props?model=gte-reranker-modernbert-base
                     port: &port 8080
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 5
-              # Answered by the reranker's child, which the request loads if it
-              # is not running: ready means the reranker serves.
               readiness:
                 enabled: true
                 custom: true
                 spec:
-                  httpGet:
-                    path: /props?model=gte-reranker-modernbert-base
-                    port: *port
+                  httpGet: *probe
                   periodSeconds: 10
                   timeoutSeconds: 5
                   failureThreshold: 5
               startup:
                 enabled: true
+                custom: true
                 spec:
+                  httpGet: *probe
+                  periodSeconds: 5
+                  timeoutSeconds: 5
                   failureThreshold: 30
             securityContext: *securityContext
             resources:

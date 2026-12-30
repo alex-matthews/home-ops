@@ -105,6 +105,7 @@
     {
       description: "Keep model pins manual, whatever the rules above match: the new commit's weights need their hash checked against models.txt first",
       matchDatasources: ["git-refs"],
+      matchFileNames: ["**/resources/models.txt"],
       automerge: false,
       prBodyNotes: [
         "Merge by hand. Compare the file's `oid sha256:` at the new commit (`curl -fsS https://huggingface.co/<repository>/raw/<commit>/<file>`) with the hash beside the URL in `models.txt`. If they differ, the weights changed: review them and update the hash in this pull request.",

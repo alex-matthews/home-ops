@@ -3,8 +3,9 @@
 # llama-server has no access control, and as a router its API also downloads,
 # deletes, loads and unloads models. Callers get the one request each needs,
 # and the proxy answers anything else with 403. A path is a regular expression
-# matched against the whole request path, query string included. The kubelet's
-# probes come from the node, which Cilium admits without this policy.
+# matched against the whole request path, query string included. Cilium admits
+# traffic from the pod's own node without this policy: the kubelet's probes, and
+# any hostNetwork pod there.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -37,4 +38,4 @@ spec:
           rules:
             http:
               - method: GET
-                path: /metrics\?.*
+                path: /metrics\?(autoload=false&model=[^&]+|model=[^&]+&autoload=false)
