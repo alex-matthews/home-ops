@@ -57,15 +57,13 @@ checkout, since the default read-only identities cannot bootstrap. It follows
 1. Render/apply node configuration; the recognised certificate-required
    response skips an already-configured node.
 2. Bootstrap etcd and obtain a direct-node kubeconfig (`--direct`). The etcd
-   loop swallows failures until it sees the already-bootstrapped response: a
-   loop is not proof of progress. Stop and diagnose unexpected output.
+   loop retries on every failure, so stop and diagnose unexpected output.
 3. Apply base resources, [human-resolved bootstrap inputs](kustomize/personal)
    and [CRDs](helmfile/crds.yaml), then install the [core charts](helmfile/apps.yaml),
-   including Flux Operator and its instance. Cilium installs without Hubble's
-   relay and UI, which Flux adds once it reconciles. Helmfile pulls these pins
-   directly, outside Flux's [signature verification](../docs/policy/decisions.md#chart-trust).
-4. Write the final kubeconfig. Helmfile applies Cilium networking before
-   Flux starts. The router's API DNS record is maintained separately. Keep
+   outside Flux's [signature verification](../docs/policy/decisions.md#chart-trust).
+   Before Flux, `owners` gives it Helm's fields. A failure leaves some changed:
+   fix it and rerun. If `flux-instance` fails, inspect it and don't rerun.
+4. Write the final kubeconfig. Cilium networking is applied before Flux. Keep
    [direct access](../docs/recovery/break-glass.md) until the hostname check
    `kubectl --kubeconfig ./kubeconfig get --raw=/readyz` returns `ok`.
 
@@ -83,8 +81,10 @@ verification or other unexpected behaviour; do not bypass checks.
 
 Confirm the intended revision, Ready Kustomizations/HelmReleases, verification
 success on configured sources, and restored baseline addresses/resources.
-Claims must complete population and their Restore state must agree with
-[content evidence](../.agents/skills/restore-data/references/app-volumes.md#verifying-restored-content).
+In `kubectl get --show-managed-fields -o json`, every core chart object has a
+`helm-controller` Apply entry; only the FluxInstance and a 1Password CRD also
+have a `helm` one. Claims must complete population and their Restore state must
+agree with [content evidence](../.agents/skills/restore-data/references/app-volumes.md#verifying-restored-content).
 Also require an available replica of each protected app: its first install is
 Ready without a pod, and Zeroscaler holds NFS apps at zero while NFS is down.
 Check PostgreSQL's recovered data, roles/extensions, replication, resumed
