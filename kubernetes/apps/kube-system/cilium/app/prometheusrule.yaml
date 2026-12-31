@@ -25,8 +25,9 @@ spec:
             )[30m:5m]) >= 3
           labels:
             severity: warning
-        # A deny rule matched. One drop is enough. A new counter that starts at
-        # 10 or more and stays there reads as no rise under increase.
+        # One drop is enough, except for Envoy: it sometimes sends a last packet
+        # on a connection that Cilium has already forgotten, so a few are normal.
+        # increase_pure counts a new counter's first value; increase may not.
         - alert: CiliumPolicyDeny
           annotations:
             summary: >-
@@ -37,5 +38,9 @@ spec:
             sum by (source_namespace, source, destination_namespace, destination) (
               increase_pure(hubble_drop_total{reason="POLICY_DENY"}[15m])
             ) > 0
+            unless
+            sum by (source_namespace, source, destination_namespace, destination) (
+              increase_pure(hubble_drop_total{reason="POLICY_DENY", source_namespace="network", source="envoy"}[15m])
+            ) < 10
           labels:
             severity: critical

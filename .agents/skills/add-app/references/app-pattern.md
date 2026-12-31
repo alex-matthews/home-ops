@@ -63,8 +63,12 @@ The namespace-level `kustomization.yaml` includes each app `ks.yaml`. The app
 `ks.yaml` points Flux at the `app/` directory, usually sets `targetNamespace`,
 and declares `dependsOn` only where the [ordering
 rule](../../../../docs/policy/decisions.md#reconciliation-ordering) requires
-it, which is rare for ordinary apps. Use existing image, route, probe,
-security and persistence patterns from nearby apps before adding a new style.
+it, which is rare for ordinary apps.
+
+A pod can reach the router, the NAS or another private address outside the
+cluster only with the label [`egress.netpol.home.arpa/lan`](../../../../kubernetes/apps/kube-system/cilium/app/networkpolicy.yaml):
+`own-policy` if its own network policy limits its egress, otherwise `allow`.
+NFS volumes don't need it.
 
 ## Flux Kustomization
 
@@ -118,8 +122,7 @@ An app-template `helmrelease.yaml` keeps these invariants:
 - Kopiur-backed persistence mounts `existingClaim: "{{ .Release.Name }}"`.
 - Config files mount as `type: configMap` with
   `name: "{{ .Release.Name }}-configmap"` (see recyclarr); SOPS-encrypted
-  config mounts as `type: secret`, as resolute did before its removal:
-  `git show 90e3da64^:kubernetes/apps/default/resolute/app/helmrelease.yaml`.
+  config mounts as `type: secret`.
 - Secrets arrive via `envFrom` from `"{{ .Release.Name }}-secret"`, with
   `reloader.stakater.com/auto: "true"` on the controller.
 - Single-writer apps: see [persistent state](#persistent-state-and-migrations).
@@ -144,9 +147,6 @@ Verify effective values; never scale above one. Stopping them follows
 Names consumed by controllers/monitoring/backups, access modes,
 `dataSourceRef`, identities, retention, copy methods, repository credentials
 and CRDs are migration inputs. Plan changes with restore/rollback evidence.
-Route chart trust and exposure changes through
-[policy](../../../../docs/policy/decisions.md), then choose
-[validation](../../../../CONTRIBUTING.md#validate-locally).
 
 ## YAML ordering
 
