@@ -91,6 +91,10 @@ spec:
           - tcp:labelsContext=source_namespace,destination_namespace;sourceContext=app|reserved-identity;destinationContext=app|reserved-identity
         serviceMonitor:
           enabled: true
+      # HTTP network policies pass requests through Cilium, which would show
+      # their headers, API keys included, to anyone who can open Hubble.
+      redact:
+        enabled: true
       relay:
         enabled: true
         rollOutPods: true
