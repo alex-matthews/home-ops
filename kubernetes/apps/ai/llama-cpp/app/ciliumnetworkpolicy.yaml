@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# llama-server has no access control, and as a router its API also downloads,
+# deletes, loads and unloads models. Callers get the one request each needs,
+# and the proxy answers anything else with 403. A path is a regular expression
+# matched against the whole request path, query string included. Cilium admits
+# traffic from the pod's own node without this policy: the kubelet's probes, and
+# any hostNetwork pod there.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: llama-cpp
+spec:
+  description: memini may rerank and vmagent may scrape; model management is refused
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: llama-cpp
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: memini
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: /v1/rerank
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: vmagent
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: /metrics\?(autoload=false&model=[^&]+|model=[^&]+&autoload=false)

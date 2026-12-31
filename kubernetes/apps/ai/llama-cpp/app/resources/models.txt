@@ -1,0 +1,12 @@
+# One line per model file: SHA-256, file name under /models, URL pinned to a
+# repository commit. The init container downloads each file and refuses to
+# start the server unless every hash matches.
+#
+# Renovate proposes a new commit when the repository's main branch moves and
+# never merges it. Before merging one, read the file's hash at that commit,
+# the "oid sha256:" line of
+#   curl -fsS https://huggingface.co/<repository>/raw/<commit>/<file>
+# If it equals the hash here, the bytes are unchanged. If it differs, the
+# weights changed: review them and put the new hash in the same pull request,
+# or the next pod stops in its init container.
+e78586918aed6b8d12eb68deab1865dca7b651d0be0572aa3a1d102a263e8745 gte-reranker-modernbert-base-Q8_0.gguf https://huggingface.co/the-peoples-solutions/gte-reranker-modernbert-base-GGUF/resolve/454f256de9db8ccc3688281c5f87eba703a3ec08/gte-reranker-modernbert-base-Q8_0.gguf
