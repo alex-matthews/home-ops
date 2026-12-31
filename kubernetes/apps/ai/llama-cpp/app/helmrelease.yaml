@@ -80,7 +80,8 @@ spec:
               # it is not running: ready means the reranker serves, and a hung
               # child restarts the pod. The router's own /health answers before
               # any model has loaded. The child answers this during a rerank. An
-              # HTTP probe can't read the key from a Secret, so they run curl.
+              # HTTP probe can't read the key from a Secret, so they run curl, and
+              # pipe the key in because the node can read a process's arguments.
               liveness:
                 enabled: true
                 custom: true
@@ -90,8 +91,8 @@ spec:
                       - /bin/sh
                       - -c
                       - >-
-                        curl -fsS -m 4 -o /dev/null
-                        -H "Authorization: Bearer $(cat /secrets/LLAMA_API_KEY)"
+                        printf "Authorization: Bearer %s" "$(cat /secrets/LLAMA_API_KEY)" |
+                        curl -fsS -m 4 -o /dev/null -H @-
                         "http://127.0.0.1:8080/props?model=gte-reranker-modernbert-base"
                   periodSeconds: 30
                   timeoutSeconds: 5

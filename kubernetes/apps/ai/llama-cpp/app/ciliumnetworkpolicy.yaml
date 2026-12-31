@@ -4,8 +4,9 @@
 # deletes, loads and unloads models. This policy gives each caller the one
 # request it needs, and the proxy answers anything else with 403. The key keeps
 # out what the policy can't: Cilium admits traffic from the pod's own node, so
-# hostNetwork pods there get past it. A path is a regular expression matched
-# against the whole request path, query string included.
+# hostNetwork pods there get past it. Without the key they reach only /health.
+# A path is a regular expression matched against the whole request path, query
+# string included.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
