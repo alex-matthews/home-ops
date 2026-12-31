@@ -1,11 +1,11 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
-# llama-server has no access control, and as a router its API also downloads,
-# deletes, loads and unloads models. Callers get the one request each needs,
-# and the proxy answers anything else with 403. A path is a regular expression
-# matched against the whole request path, query string included. Cilium admits
-# traffic from the pod's own node without this policy: the kubelet's probes, and
-# any hostNetwork pod there.
+# llama-server's one key opens its whole API, which as a router also downloads,
+# deletes, loads and unloads models. This policy gives each caller the one
+# request it needs, and the proxy answers anything else with 403. The key keeps
+# out what the policy can't: Cilium admits traffic from the pod's own node, so
+# hostNetwork pods there get past it. A path is a regular expression matched
+# against the whole request path, query string included.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

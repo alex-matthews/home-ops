@@ -73,18 +73,26 @@ spec:
               - --offline
               - --no-ui
               - --metrics
+              - --api-key-file
+              - /secrets/LLAMA_API_KEY
             probes:
               # All three ask the reranker's child, which the request loads if
               # it is not running: ready means the reranker serves, and a hung
               # child restarts the pod. The router's own /health answers before
-              # any model has loaded. The child answers this during a rerank.
+              # any model has loaded. The child answers this during a rerank. An
+              # HTTP probe can't read the key from a Secret, so they run curl.
               liveness:
                 enabled: true
                 custom: true
                 spec:
-                  httpGet: &probe
-                    path: /props?model=gte-reranker-modernbert-base
-                    port: &port 8080
+                  exec: &probe
+                    command:
+                      - /bin/sh
+                      - -c
+                      - >-
+                        curl -fsS -m 4 -o /dev/null
+                        -H "Authorization: Bearer $(cat /secrets/LLAMA_API_KEY)"
+                        "http://127.0.0.1:8080/props?model=gte-reranker-modernbert-base"
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 5
@@ -92,7 +100,7 @@ spec:
                 enabled: true
                 custom: true
                 spec:
-                  httpGet: *probe
+                  exec: *probe
                   periodSeconds: 10
                   timeoutSeconds: 5
                   failureThreshold: 5
@@ -100,7 +108,7 @@ spec:
                 enabled: true
                 custom: true
                 spec:
-                  httpGet: *probe
+                  exec: *probe
                   periodSeconds: 5
                   timeoutSeconds: 5
                   failureThreshold: 30
@@ -126,7 +134,7 @@ spec:
       app:
         ports:
           http:
-            port: *port
+            port: 8080
     serviceMonitor:
       app:
         # The router serves a model's metrics at /metrics?model=<name> and
@@ -134,6 +142,10 @@ spec:
         # model. One endpoint per model.
         endpoints:
           - port: http
+            authorization:
+              credentials:
+                name: "{{ .Release.Name }}-secret"
+                key: LLAMA_API_KEY
             params:
               model:
                 - gte-reranker-modernbert-base
@@ -150,6 +162,14 @@ spec:
         globalMounts:
           - path: /config
             readOnly: true
+      secrets:
+        type: secret
+        name: "{{ .Release.Name }}-secret"
+        advancedMounts:
+          llama-cpp:
+            app:
+              - path: /secrets
+                readOnly: true
       # Downloaded again by each new pod, as the TEI apps do. Sized for the
       # models listed; a larger set wants a claim, which is a new decision.
       models:
