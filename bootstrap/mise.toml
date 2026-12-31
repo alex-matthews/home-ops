@@ -73,6 +73,8 @@ hide = true
 lock = "{{ vars.cluster_lock }}"
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
+[[ -z "${HELMFILE_KUBE_CONTEXT:-}${HELM_KUBECONTEXT:-}${HELM_KUBEAPISERVER:-}" ]] ||
+    mise run //:log fatal "Unset the Helm cluster override, kubectl would ignore it" stage "$MISE_TASK_NAME"
 helmfile -f helmfile/apps.yaml sync --hide-notes --selector name!=flux-instance ||
     mise run //:log fatal "Failed to sync helmfile" stage "$MISE_TASK_NAME"
 mise run //bootstrap:owners
@@ -89,6 +91,8 @@ hide = true
 lock = "{{ vars.cluster_lock }}"
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
+[[ -z "${HELMFILE_KUBE_CONTEXT:-}${HELM_KUBECONTEXT:-}${HELM_KUBEAPISERVER:-}" ]] ||
+    mise run //:log fatal "Unset the Helm cluster override, kubectl would ignore it" stage "$MISE_TASK_NAME"
 helmfile -f helmfile/apps.yaml list --output json --selector name!=flux-instance | jq -r '.[] | "\(.namespace) \(.name)"' | while read -r ns release; do
     helm get manifest -n "$ns" "$release" | ns="$ns" yq 'select(.kind) | .metadata.namespace = (.metadata.namespace // strenv(ns))' |
         kubectl get -f - --show-managed-fields -o json | jq -c '

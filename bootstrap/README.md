@@ -57,14 +57,13 @@ checkout, since the default read-only identities cannot bootstrap. It follows
 1. Render/apply node configuration; the recognised certificate-required
    response skips an already-configured node.
 2. Bootstrap etcd and obtain a direct-node kubeconfig (`--direct`). The etcd
-   loop swallows failures until it sees the already-bootstrapped response: a
-   loop is not proof of progress. Stop and diagnose unexpected output.
+   loop retries on every failure, so stop and diagnose unexpected output.
 3. Apply base resources, [human-resolved bootstrap inputs](kustomize/personal)
    and [CRDs](helmfile/crds.yaml), then install the [core charts](helmfile/apps.yaml),
    outside Flux's [signature verification](../docs/policy/decisions.md#chart-trust).
-   Before Flux, `owners` gives it Helm's fields; if that fails, fix and rerun.
-4. Write the final kubeconfig. Helmfile applies Cilium networking before
-   Flux starts. The router's API DNS record is maintained separately. Keep
+   Before Flux, `owners` gives it Helm's fields. A failure leaves some changed:
+   fix it and rerun. If `flux-instance` fails, inspect it and don't rerun.
+4. Write the final kubeconfig. Cilium networking is applied before Flux. Keep
    [direct access](../docs/recovery/break-glass.md) until the hostname check
    `kubectl --kubeconfig ./kubeconfig get --raw=/readyz` returns `ok`.
 
@@ -82,7 +81,8 @@ verification or other unexpected behaviour; do not bypass checks.
 
 Confirm the intended revision, Ready Kustomizations/HelmReleases, verification
 success on configured sources, and restored baseline addresses/resources.
-Only the FluxInstance and a 1Password CRD keep a `helm` manager in core charts.
+In core charts, `kubectl get --show-managed-fields -o json` shows a `helm` Apply
+entry only on the FluxInstance and a 1Password CRD.
 Claims must complete population and their Restore state must agree with
 [content evidence](../.agents/skills/restore-data/references/app-volumes.md#verifying-restored-content).
 Also require an available replica of each protected app: its first install is
