@@ -81,10 +81,10 @@ verification or other unexpected behaviour; do not bypass checks.
 
 Confirm the intended revision, Ready Kustomizations/HelmReleases, verification
 success on configured sources, and restored baseline addresses/resources.
-In core charts, `kubectl get --show-managed-fields -o json` shows a `helm` Apply
-entry only on the FluxInstance and a 1Password CRD.
-Claims must complete population and their Restore state must agree with
-[content evidence](../.agents/skills/restore-data/references/app-volumes.md#verifying-restored-content).
+In `kubectl get --show-managed-fields -o json`, every core chart object has a
+`helm-controller` Apply entry; only the FluxInstance and a 1Password CRD also
+have a `helm` one. Claims must complete population and their Restore state must
+agree with [content evidence](../.agents/skills/restore-data/references/app-volumes.md#verifying-restored-content).
 Also require an available replica of each protected app: its first install is
 Ready without a pod, and Zeroscaler holds NFS apps at zero while NFS is down.
 Check PostgreSQL's recovered data, roles/extensions, replication, resumed
