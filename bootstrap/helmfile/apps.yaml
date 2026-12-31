@@ -106,14 +106,5 @@ releases:
     namespace: flux-system
     labels:
       path: flux-operator/instance
-    hooks:
-      - # Give Flux ownership of the releases above before it starts
-        command: mise
-        args:
-          - run
-          - //bootstrap:owners
-        events:
-          - presync
-        showlogs: true
     needs:
       - flux-system/flux-operator

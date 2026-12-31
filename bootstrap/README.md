@@ -61,9 +61,8 @@ checkout, since the default read-only identities cannot bootstrap. It follows
    loop is not proof of progress. Stop and diagnose unexpected output.
 3. Apply base resources, [human-resolved bootstrap inputs](kustomize/personal)
    and [CRDs](helmfile/crds.yaml), then install the [core charts](helmfile/apps.yaml),
-   including Flux Operator and its instance. Cilium installs without Hubble's
-   relay and UI, which Flux adds once it reconciles. Helmfile pulls these pins
-   directly, outside Flux's [signature verification](../docs/policy/decisions.md#chart-trust).
+   outside Flux's [signature verification](../docs/policy/decisions.md#chart-trust).
+   Before Flux, `owners` gives it Helm's fields; if that fails, fix and rerun.
 4. Write the final kubeconfig. Helmfile applies Cilium networking before
    Flux starts. The router's API DNS record is maintained separately. Keep
    [direct access](../docs/recovery/break-glass.md) until the hostname check
@@ -83,6 +82,7 @@ verification or other unexpected behaviour; do not bypass checks.
 
 Confirm the intended revision, Ready Kustomizations/HelmReleases, verification
 success on configured sources, and restored baseline addresses/resources.
+Only the FluxInstance and a 1Password CRD keep a `helm` manager in core charts.
 Claims must complete population and their Restore state must agree with
 [content evidence](../.agents/skills/restore-data/references/app-volumes.md#verifying-restored-content).
 Also require an available replica of each protected app: its first install is
