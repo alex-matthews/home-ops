@@ -118,8 +118,9 @@ spec:
               requests:
                 cpu: 100m
                 memory: 512Mi
-              # The reranker alone peaked at 62 MiB on a node, without the page
-              # cache that holds its file. Raise this with each model added.
+              # The reranker alone peaked at 62 MiB on a node, without the 161 MB
+              # of file cache that can also count here. Raise this with each
+              # model added.
               limits:
                 memory: 1Gi
     defaultPodOptions:
