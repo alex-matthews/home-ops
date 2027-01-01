@@ -17,8 +17,9 @@ existing alerts and kritika already cover those paths.
 
 Before accepting a gateway, client or Hermes image change, verify:
 
-- Test primary and auxiliary model requests. Hermes has no model provider and
-  needs one before it runs. kritika reviews on a ChatGPT plan, signed in as its
+- Test primary and auxiliary model requests. Hermes stays scaled to zero until
+  it has a model provider and runs under gVisor. kritika reviews on a ChatGPT
+  plan, signed in as its
   [docs](https://redirect.github.com/home-operations/kritika/blob/0.0.108/docs/src/content/docs/models.md#chatgpt-plans)
   describe, and calls OpenRouter directly for its fallback and embeddings,
   so a gateway change does not reach it.
