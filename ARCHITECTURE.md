@@ -142,8 +142,8 @@ or alarms.
   excluded chart's pin changes it warns, and the exclusion is rechecked by
   hand; nothing looks for signing material automatically.
 - **Model References** advises when an AI app changes: the LiteLLM models that
-  Hermes and memini name, and those the virtual keys list, are served and
-  allowed by the client's key.
+  Hermes names, and those the virtual keys list, are served and allowed by the
+  client's key.
 - **kritika** gives an advisory review of pull requests, Renovate's
   included, from inside the cluster. Classes that Renovate automerges can
   merge on the required checks before a review lands, and only because

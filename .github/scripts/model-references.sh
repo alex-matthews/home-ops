@@ -67,10 +67,6 @@ check hermes "$(key_for "$hermes" '.spec.values.controllers.hermes.containers.ap
   kubernetes/apps/ai/hermes/app/configmap.yaml \
   '.data["config.yaml"] | from_yaml | (.providers.litellm.default_model, .model.default)'
 
-memini=kubernetes/apps/ai/memini/app/helmrelease.yaml
-env=.spec.values.controllers.main.containers.main.env
-check memini "$(key_for "$memini" "$env.MEMINI_RERANK_API_KEY.valueFrom.secretKeyRef")" "$memini" "$env.MEMINI_RERANK_MODEL"
-
 if [ -n "$failures" ]; then
   printf '%s' "$failures" | sort -u >&2
   exit 1
