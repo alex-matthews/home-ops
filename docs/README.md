@@ -19,8 +19,7 @@ for people browsing. Keep scratch notes and transcripts outside this tree.
     - [observability.md](operations/observability.md): metrics, logs, alerts
       and silences.
     - [backups.md](operations/backups.md): coverage, maintenance and health.
-    - [workbench.md](operations/workbench.md): the AI workbench, its checks
-      and its login.
+    - [workbench.md](operations/workbench.md): the AI workbench and its checks
 - `recovery/`: getting something back that has failed.
     - [break-glass.md](recovery/break-glass.md): reaching the cluster when DNS
       or the router fails.
