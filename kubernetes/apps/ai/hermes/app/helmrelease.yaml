@@ -20,7 +20,7 @@ spec:
   values:
     controllers:
       hermes:
-        # Off until it runs under gVisor
+        # Off until it runs under gVisor and has a model provider
         replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
@@ -35,11 +35,6 @@ spec:
               HERMES_DASHBOARD_HOST: 0.0.0.0
               HERMES_DASHBOARD_PORT: "9119"
               HOME: /opt/data
-              LITELLM_API_KEY:
-                valueFrom:
-                  secretKeyRef:
-                    name: "{{ .Release.Name }}-litellm-key"
-                    key: LITELLM_API_KEY
               NO_COLOR: "1"
             envFrom:
               - secretRef:
