@@ -21,8 +21,8 @@ covers the checks.
 ## Layout
 
 - `.agents/skills/`: task recipes, each with its own `references/`.
-- `.github/scripts/`: the bash scripts CI runs, with their offline fixtures
-  under `.github/tests/`.
+- `.github/scripts/`: the bash script CI's Coverage job runs, with its offline
+  fixtures under `.github/tests/`.
 - `.github/workflows/`: CI, described in
   [architecture](../../../../ARCHITECTURE.md#what-ci-proves).
 - `.mise/`: repo-pinned tools and local environment: `config.toml` (tools,

@@ -15,14 +15,10 @@ existing alerts and kritika already cover those paths.
 
 ## Checks
 
-Before accepting a gateway, client or Hermes image change, verify:
+Before accepting a client or Hermes image change, verify:
 
 - Test primary and auxiliary model requests. Hermes stays scaled to zero until
-  it has a model provider and runs under gVisor. kritika reviews on a ChatGPT
-  plan, signed in as its
-  [docs](https://redirect.github.com/home-operations/kritika/blob/0.0.108/docs/src/content/docs/models.md#chatgpt-plans)
-  describe, and calls OpenRouter directly for its fallback and embeddings,
-  so a gateway change does not reach it.
+  it has a model provider and runs under gVisor.
 - For a new Hermes image, check provider resolution, configuration defaults
   and migrations. Update the read-only ConfigMap deliberately in Git; startup
   cannot repair it. Keep migration checks enabled and preserve dashboard

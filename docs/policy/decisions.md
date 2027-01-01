@@ -292,11 +292,10 @@ Additional clients, provider routes, mutating tools, automation and external
 exposure need a concrete purpose, authentication and spend assessment, and
 explicit approval. Treat external content and repository text as untrusted
 prompt input; never include secrets. Cloud models avoid a local generative
-stack without suitable hardware; the existing CPU embedding service is a
-different workload. Heavier peer designs still need a local consumer and
-resource justification.
-Direct Discord monitoring/scraping and whole-vault secret automation remain
-excluded.
+stack without suitable hardware; the CPU embedding and reranking services are
+a different workload. Heavier peer designs still need a local consumer and
+resource justification. Direct Discord monitoring/scraping and whole-vault
+secret automation remain excluded.
 
 The workbench should produce cited evidence at low noise and cost. It must
 not become a hidden source of truth or depend on broad write access. Internal
