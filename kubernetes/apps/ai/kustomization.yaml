@@ -9,11 +9,8 @@ components:
 resources:
   - ./namespace.yaml
   - ./hermes/ks.yaml
-  - ./litellm/ks.yaml
-  - ./litellm-operator/ks.yaml
   - ./llama-cpp/ks.yaml
   - ./memini/ks.yaml
-  - ./tei-reranker/ks.yaml
   - ./text-embeddings-inference/ks.yaml
   - ./mcp
   - ./toolhive/ks.yaml

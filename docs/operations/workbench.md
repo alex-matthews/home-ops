@@ -7,10 +7,6 @@ Use the workbench for read-only, evidence-led triage.
 [Workbench policy](../policy/decisions.md#workbench-and-automation) owns
 adoption and promotion gates.
 
-[LiteLLM declarations](../../kubernetes/apps/ai/litellm/app) own the model
-list. A model added in the LiteLLM UI lives only in its database; promote one
-worth keeping to a `LiteLLMModel` in Git.
-
 Start with Flux health, datasource reachability, alerts and bounded anomaly
 metrics. Query logs once a signal identifies a workload. Report what changed,
 what appears benign, what deserves attention and what evidence is missing.
@@ -21,10 +17,9 @@ existing alerts and kritika already cover those paths.
 
 Before accepting a gateway, client or Hermes image change, verify:
 
-- Test primary and auxiliary model requests. Hermes declares a streaming
-  workaround for auxiliary calls; assess it when changing the gateway or
-  adding a client rather than assuming every client needs the same setting.
-  kritika reviews on a ChatGPT plan, signed in as its
+- Test primary and auxiliary model requests. Hermes stays scaled to zero until
+  it has a model provider and runs under gVisor. kritika reviews on a ChatGPT
+  plan, signed in as its
   [docs](https://redirect.github.com/home-operations/kritika/blob/0.0.108/docs/src/content/docs/models.md#chatgpt-plans)
   describe, and calls OpenRouter directly for its fallback and embeddings,
   so a gateway change does not reach it.
@@ -46,19 +41,3 @@ reasoning effort to hide visible reasoning.
 
 Hermes runtime state is on a plain claim with no backup: it survives pod
 replacement, not a rebuild or a lost claim.
-
-## Login
-
-Subscription login is separate human-established state: Git and database
-recovery do not recreate it. Arrange re-authentication before a rebuild.
-Missing login can delay startup while `chatgpt` models enter device flow.
-A person performs login using the declared [image and workload
-identity](../../kubernetes/apps/ai/litellm/app/litellmproxy.yaml) and
-[persistent claim](../../kubernetes/apps/ai/litellm/app/pvc.yaml), avoiding
-probe-driven restarts and concurrent token writers. The client must be able
-to rewrite its login state on refresh. A printed success is insufficient:
-LiteLLM 1.103.2 logs a failed save without raising it. Verify persistence
-through metadata and subsequent use without displaying credential contents.
-Agents do not execute this flow. The last written procedure, a one-off pod
-without probes, is retired; check its pins against the current declarations
-before using it: `git show 6987ecfc^:docs/operations/ai-workbench.md`.

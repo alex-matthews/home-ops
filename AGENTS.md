@@ -46,7 +46,7 @@ relevant pointers and combine routes for validation and safety.
 | Choose a cluster identity for read-only or admin commands            | [access](docs/operations/access.md)                                        |
 | Metrics, logs, alerts, silences                                      | [observability](docs/operations/observability.md)                          |
 | Backup coverage, maintenance and health                              | [backups](docs/operations/backups.md)                                      |
-| Operate the AI workbench, its checks or its login                    | [workbench](docs/operations/workbench.md)                                  |
+| Operate the AI workbench or its checks                               | [workbench](docs/operations/workbench.md)                                  |
 | Router or NAS management certificates                                | [appliance-certificates](docs/policy/decisions.md#appliance-certificates)  |
 | Reach the cluster when DNS or the router fails                       | [break-glass](docs/recovery/break-glass.md)                                |
 | A node that will not boot, or firmware                               | [node-boot](docs/recovery/node-boot.md)                                    |

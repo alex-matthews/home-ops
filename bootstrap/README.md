@@ -20,7 +20,7 @@ Any failed prerequisite stops the window:
    are available, especially the gateway and NAS/Garage. Stop if the gateway
    is degraded or degrades during the window. Arrange administrative access,
    human-supplied bootstrap/decryption inputs, password-manager access and
-   console/physical access to every node. Include [workbench login recovery](../docs/operations/workbench.md#login).
+   console/physical access to every node.
 3. At GO time, every protected app needs a successful, non-zero snapshot
    younger than 24 hours in **both** repositories. Any missing result stops
    teardown; earlier evidence is not the current gate.

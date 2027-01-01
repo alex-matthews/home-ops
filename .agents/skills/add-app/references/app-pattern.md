@@ -35,7 +35,7 @@ covers the checks.
 - `kubernetes/apps/`: Flux-managed application declarations; the
   FluxInstance syncs this directory, and render tooling starts from it.
 - `kubernetes/components/`: reusable Kustomize components, including alerts,
-  Dragonfly, Kopiur, SOPS and zeroscaler.
+  Kopiur, SOPS and zeroscaler.
 - `kubernetes/mise.toml`: local/operator Kubernetes tasks, not CI glue.
 - `talos/`: Talos machine config templates and local helpers.
 

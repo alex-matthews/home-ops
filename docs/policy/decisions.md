@@ -294,7 +294,7 @@ explicit approval. Treat external content and repository text as untrusted
 prompt input; never include secrets. Cloud models avoid a local generative
 stack without suitable hardware; the existing CPU embedding service is a
 different workload. Heavier peer designs still need a local consumer and
-resource justification. Dragonfly remains an app-local, disposable cache.
+resource justification.
 Direct Discord monitoring/scraping and whole-vault secret automation remain
 excluded.
 
