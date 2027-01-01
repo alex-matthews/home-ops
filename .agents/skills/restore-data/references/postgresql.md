@@ -39,8 +39,7 @@ garbage-collected while the archive remains.
 For a historical restore from the retired shared cluster, use the
 [final shared-cluster manifests](https://github.com/alex-matthews/home-ops/tree/26ce79e94f70d0c16b52eb175912607fff132d6b/kubernetes/apps/database/postgres/app)
 to find its archive location and image pins. Confirm the required base backup
-and WAL still exist. Recover LiteLLM writes made after cutover from its
-dedicated archive.
+and WAL still exist.
 
 For an approved drill:
 

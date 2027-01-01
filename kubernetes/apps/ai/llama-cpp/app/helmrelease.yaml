@@ -118,8 +118,9 @@ spec:
               requests:
                 cpu: 100m
                 memory: 512Mi
-              # The reranker alone peaked at 378 MiB on an M5, not measured on
-              # a node. Raise this with each model added.
+              # The reranker alone peaked at 62 MiB on a node, without the 161 MB
+              # of file cache that can also count here. Raise this with each
+              # model added.
               limits:
                 memory: 1Gi
     defaultPodOptions:
@@ -171,8 +172,9 @@ spec:
             app:
               - path: /secrets
                 readOnly: true
-      # Downloaded again by each new pod, as the TEI apps do. Sized for the
-      # models listed; a larger set wants a claim, which is a new decision.
+      # Downloaded again by each new pod, as text-embeddings-inference does.
+      # Sized for the models listed; a larger set wants a claim, which is a new
+      # decision.
       models:
         type: emptyDir
         sizeLimit: 1Gi
