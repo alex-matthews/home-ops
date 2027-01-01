@@ -55,8 +55,8 @@ identity described in [access](docs/operations/access.md).
 CI scripts are bash with `set -euo pipefail`, clean under ShellCheck at
 warning level. Run `mise install yq` from the checkout before running the
 Coverage script. It resolves the pinned binary before reading other trees.
-Model checks use `tool` in the checkout. After labelling a pull request
-`verify/declared`, push a fresh commit. A rerun keeps the original labels.
+After labelling a pull request `verify/declared`, push a fresh commit. A rerun
+keeps the original labels.
 
 Operator workflows are mise tasks: a `mise.toml` in `talos/`, `bootstrap/` and
 `kubernetes/`, with shared helpers and the environment in `.mise/config.toml`. A
